@@ -1,0 +1,21 @@
+[package]
+name = "dark-pool-royale"
+version = "0.1.0"
+description = "Blind trading battle royale on Solana powered by MagicBlock Private ERs and VRF"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "dark_pool_royale"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = "0.32.1"
+ephemeral-rollups-sdk = { version = "0.18", features = ["anchor", "vrf"] }
