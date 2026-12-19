@@ -939,6 +939,256 @@
     .chart-wrap { height: 200px !important; min-height: 200px !important; }
   }
 </style>
+
+<style>
+  /* === v6 PIXEL POLISH === */
+  /* Fix 0.20 SOL wrapping onto two lines in sidebar POT badge */
+  .pot-pill, .prize-pill, .pot-card .gold-pill, .pot-card button, .pot-card .bal-chip {
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    padding: 5px 10px !important;
+  }
+  .pot-row, .prize-row { gap: 8px !important; flex-wrap: nowrap !important; }
+  /* Hide unused chat input box at bottom-left of sidebar */
+  .chat-form, .chat-box, .sidebar-input, .msg-row, .chat-composer { display: none !important; }
+  /* Tighten sidebar spacing slightly so Activity looks balanced */
+  .sidebar { padding-bottom: 14px !important; }
+  /* Make player cards super crisp and evenly aligned */
+  .p-card {
+    min-height: 76px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+  /* Cleaner SOL/USD pill & subtle Pyth status text */
+  #priceFeedPill {
+    font-size: 10.5px !important;
+    padding: 4px 8px !important;
+    opacity: 0.9;
+  }
+  /* Give chart slightly more height now that extra row space is cleaner */
+  .chart-wrap { height: 245px !important; min-height: 245px !important; }
+  /* Crisp button hover glow on Start Round */
+  #startBtn {
+    box-shadow: 0 8px 26px rgba(245, 179, 36, 0.28) !important;
+    letter-spacing: 0.04em !important;
+  }
+</style>
+
+<style>
+  /* === PINWHEEL EMBLEM DESIGN SYSTEM (LOGO-MATCHED UI/UX) === */
+  :root {
+    --emblem-gold: #f5b324;
+    --emblem-amber: #d98a10;
+    --emblem-glow: rgba(245, 179, 36, 0.24);
+    --emblem-edge: rgba(245, 179, 36, 0.22);
+    --emblem-obs: #0b0d11;
+    --emblem-card: #11141b;
+  }
+
+  body {
+    background:
+      radial-gradient(900px 520px at 78% -10%, rgba(245, 179, 36, 0.11), transparent 62%),
+      radial-gradient(640px 420px at 14% 110%, rgba(74, 222, 128, 0.05), transparent 60%),
+      linear-gradient(180deg, #0b0d11 0%, #08090c 100%) !important;
+  }
+
+  /* Sculpted obsidian sidebar & topbar matching logo geometry */
+  .sidebar {
+    background: linear-gradient(180deg, #101218 0%, #0a0c10 100%) !important;
+    border-right: 1px solid rgba(245, 179, 36, 0.14) !important;
+  }
+  .topbar {
+    background: rgba(11, 13, 17, 0.88) !important;
+    backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(245, 179, 36, 0.14) !important;
+  }
+
+  /* Pot card echoes the gold emblem glow */
+  .pot-card {
+    position: relative !important;
+    overflow: hidden !important;
+    background:
+      radial-gradient(120% 100% at 100% 0%, rgba(245, 179, 36, 0.22), rgba(20, 17, 10, 0.94) 55%, #0e1015 100%) !important;
+    border: 1px solid rgba(245, 179, 36, 0.38) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 226, 150, 0.28) !important;
+    border-radius: 14px !important;
+  }
+  .pot-card::after {
+    content: "";
+    position: absolute;
+    right: -18px;
+    bottom: -18px;
+    width: 68px;
+    height: 68px;
+    opacity: 0.12;
+    pointer-events: none;
+    background: conic-gradient(from 0deg, #f5b324 0 38deg, transparent 38deg 90deg, #f5b324 90deg 128deg, transparent 128deg 180deg, #f5b324 180deg 218deg, transparent 218deg 270deg, #f5b324 270deg 308deg, transparent 308deg 360deg);
+    border-radius: 50%;
+    filter: blur(0.4px);
+  }
+
+  /* Arena card: faceted obsidian bevel + subtle gold corner accents */
+  .arena-card {
+    position: relative !important;
+    background:
+      radial-gradient(110% 80% at 50% 0%, rgba(245, 179, 36, 0.08), transparent 58%),
+      linear-gradient(180deg, #12151c 0%, #0d0f14 100%) !important;
+    border: 1px solid rgba(245, 179, 36, 0.20) !important;
+    box-shadow:
+      0 22px 54px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 228, 156, 0.16) !important;
+    border-radius: 18px !important;
+  }
+  .arena-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(245, 179, 36, 0.42), transparent 28%, transparent 72%, rgba(245, 179, 36, 0.22));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Chart overlay with rotating radial pinwheel emblem watermark */
+  .chart-overlay {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(245, 179, 36, 0.12), rgba(9, 11, 15, 0.86) 62%) !important;
+    backdrop-filter: blur(4px) !important;
+  }
+  .chart-overlay::before {
+    content: "";
+    position: absolute;
+    width: 240px;
+    height: 240px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: conic-gradient(from 15deg, rgba(245,179,36,0.16) 0 34deg, transparent 34deg 90deg, rgba(245,179,36,0.12) 90deg 124deg, transparent 124deg 180deg, rgba(245,179,36,0.16) 180deg 214deg, transparent 214deg 270deg, rgba(245,179,36,0.12) 270deg 304deg, transparent 304deg 360deg);
+    border-radius: 50%;
+    mask-image: radial-gradient(circle, transparent 22%, #000 44%, transparent 72%);
+    -webkit-mask-image: radial-gradient(circle, transparent 22%, #000 44%, transparent 72%);
+    animation: pinwheelSpin 26s linear infinite;
+    pointer-events: none;
+  }
+  .chart-overlay > * { position: relative; z-index: 1; }
+  @keyframes pinwheelSpin {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to   { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+
+  /* Tactile, physical arcade buttons */
+  .gold-btn, #startBtn {
+    background: linear-gradient(180deg, #ffca47 0%, #f5b324 55%, #d6890e 100%) !important;
+    color: #141005 !important;
+    border: 1px solid rgba(255, 232, 163, 0.65) !important;
+    box-shadow: 0 3px 0 #915904, 0 10px 24px rgba(245, 179, 36, 0.28) !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.04em !important;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease !important;
+  }
+  .gold-btn:hover, #startBtn:hover { filter: brightness(1.06); }
+  .gold-btn:active, #startBtn:active {
+    transform: translateY(2px) !important;
+    box-shadow: 0 1px 0 #915904, 0 4px 12px rgba(245, 179, 36, 0.22) !important;
+  }
+
+  .trade-btn {
+    border-radius: 13px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.05em !important;
+    border-width: 1px !important;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease, background 0.15s ease !important;
+  }
+  .trade-btn:active:not(:disabled) {
+    transform: translateY(2px) !important;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6) !important;
+  }
+  .trade-btn.long.selected {
+    background: linear-gradient(180deg, rgba(74, 222, 128, 0.26), rgba(22, 101, 52, 0.32)) !important;
+    border-color: rgba(74, 222, 128, 0.8) !important;
+    box-shadow: 0 3px 0 #14532d, 0 0 22px rgba(74, 222, 128, 0.22) !important;
+  }
+  .trade-btn.flat.selected {
+    background: linear-gradient(180deg, rgba(245, 179, 36, 0.24), rgba(120, 74, 8, 0.28)) !important;
+    border-color: rgba(245, 179, 36, 0.82) !important;
+    box-shadow: 0 3px 0 #784805, 0 0 22px rgba(245, 179, 36, 0.20) !important;
+  }
+  .trade-btn.short.selected {
+    background: linear-gradient(180deg, rgba(244, 63, 94, 0.26), rgba(136, 19, 55, 0.32)) !important;
+    border-color: rgba(244, 63, 94, 0.8) !important;
+    box-shadow: 0 3px 0 #7f1d1d, 0 0 22px rgba(244, 63, 94, 0.22) !important;
+  }
+
+  /* Player cards styled like sculpted playing cards matching the logo */
+  .p-card {
+    position: relative !important;
+    overflow: hidden !important;
+    border-radius: 14px !important;
+    background:
+      linear-gradient(145deg, rgba(255, 255, 255, 0.03), transparent 45%),
+      repeating-linear-gradient(
+        135deg,
+        rgba(245, 179, 36, 0.025) 0px,
+        rgba(245, 179, 36, 0.025) 2px,
+        transparent 2px,
+        transparent 10px
+      ),
+      #10131a !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+  }
+  .p-card:hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(245, 179, 36, 0.35) !important;
+  }
+  .p-card.you {
+    background:
+      radial-gradient(130% 100% at 0% 0%, rgba(245, 179, 36, 0.18), transparent 62%),
+      linear-gradient(180deg, #161512 0%, #0f1116 100%) !important;
+    border: 1px solid rgba(245, 179, 36, 0.62) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 18px rgba(245, 179, 36, 0.12), inset 0 1px 0 rgba(255, 224, 140, 0.25) !important;
+  }
+  .p-card.survived {
+    border-color: rgba(74, 222, 128, 0.68) !important;
+    box-shadow: 0 0 22px rgba(74, 222, 128, 0.18) !important;
+  }
+  .p-card.eliminated {
+    border-color: rgba(244, 63, 94, 0.55) !important;
+    opacity: 0.72;
+  }
+
+  /* Crisp score dock matching gold bezel */
+  .pnl-dock {
+    background: linear-gradient(180deg, #14171f 0%, #0d0f14 100%) !important;
+    border: 1px solid rgba(245, 179, 36, 0.22) !important;
+    border-radius: 13px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+
+  /* Twist pill pops like an energized emblem badge */
+  .twist-pill {
+    border-radius: 999px !important;
+    border: 1px solid rgba(245, 179, 36, 0.35) !important;
+    background: rgba(245, 179, 36, 0.08) !important;
+    letter-spacing: 0.05em !important;
+  }
+
+  /* Subtle gold-foil feed card edges */
+  .feed-item {
+    background: linear-gradient(135deg, rgba(255,255,255,0.025), rgba(14,16,21,0.92)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-left: 2px solid rgba(245, 179, 36, 0.45) !important;
+    border-radius: 10px !important;
+  }
+</style>
 </head>
 <body>
 <div class="shell">
@@ -1027,7 +1277,7 @@
             <span class="mono" style="font-size:13px;font-weight:700;margin-left:8px;" id="priceDisplay">$145.20</span>
             <span class="mono" style="font-size:11px;font-weight:700;margin-left:6px;" id="priceDelta">+0.00%</span>
           </div>
-          <span class="pill-game" id="priceFeedPill"><span class="feed-dot" id="feedDot"></span>Pyth SOL/USD</span>
+          <span class="pill-game" id="priceFeedPill"><span class="feed-dot" id="feedDot"></span>Pyth feed</span>
         </div>
 
         <div class="fair-group">
@@ -1925,6 +2175,37 @@ Everyone's move is kept private in the MagicBlock Private ER while the round is 
   closeBtn?.addEventListener("click", () => modal?.classList.remove("open"));
   modal?.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") modal?.classList.remove("open"); });
+})();
+</script>
+
+<script>
+(() => {
+  // Fix any sidebar "Your message..." input wrapper
+  document.querySelectorAll('input[placeholder*="message" i], input[placeholder*="chat" i]').forEach((inp) => {
+    const parent = inp.closest('form, div');
+    if (parent) parent.style.display = 'none';
+  });
+  // Keep 0.20 SOL pill on a single crisp line
+  document.querySelectorAll('.sidebar *').forEach((el) => {
+    if (el.children.length <= 1 && el.textContent.trim().includes('0.20') && el.textContent.trim().includes('SOL')) {
+      el.style.whiteSpace = 'nowrap';
+      if (el.parentElement) el.parentElement.style.flexWrap = 'nowrap';
+    }
+  });
+  // Remove redundant "YOU" badge if rendered differently
+  document.querySelectorAll('.p-card').forEach((c) => {
+    c.querySelectorAll('span').forEach((s) => {
+      if (s.textContent.trim() === 'YOU') s.style.display = 'none';
+    });
+  });
+  const grid = document.getElementById('playersGrid');
+  if (grid) {
+    new MutationObserver(() => {
+      grid.querySelectorAll('.p-card span').forEach((s) => {
+        if (s.textContent.trim() === 'YOU') s.style.display = 'none';
+      });
+    }).observe(grid, { childList: true, subtree: true });
+  }
 })();
 </script>
 </body>
