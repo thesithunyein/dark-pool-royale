@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dark Pool Royale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Oxanium:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1012;
+    --bg-deep: #0b0c0e;
+    --sidebar: #131518;
+    --panel: #17191d;
+    --raised: #1e2126;
+    --border: rgba(255, 255, 255, 0.065);
+    --border-strong: rgba(255, 255, 255, 0.13);
+    --text: #f5f6f8;
+    --muted: #8b909a;
+    --dim: #555a63;
+    --gold: #f5b324;
+    --gold-dark: #c98a0b;
+    --gold-soft: rgba(245, 179, 36, 0.14);
+    --lime: #4ade80;
+    --lime-soft: rgba(74, 222, 128, 0.13);
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.13);
+    --purple: #c084fc;
+    --display: "Oxanium", "Chakra Petch", sans-serif;
+    --sans: "Chakra Petch", -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background-color: var(--bg-deep);
+    background-image:
+      radial-gradient(ellipse 55% 40% at 62% 8%, rgba(245, 179, 36, 0.07), transparent 65%),
+      radial-gradient(ellipse 40% 35% at 88% 95%, rgba(74, 222, 128, 0.07), transparent 65%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .disp { font-family: var(--display); font-variant-numeric: tabular-nums; }
+
+  /* Outer shell: Sidebar + Main */
+  .shell {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    min-height: 100vh;
+    max-width: 1400px;
+    margin: 0 auto;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  @media (max-width: 940px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sb-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid rgba(245, 179, 36, 0.4);
+    flex-shrink: 0;
+    box-shadow: 0 0 12px rgba(245, 179, 36, 0.14);
+  }
+  .logo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .brand-word {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+  }
+  .brand-word .gold { color: var(--gold); }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 8px var(--lime);
+    animation: pulse 1.3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Golden Pot / Settlement countdown banner (Flip.gg Rain style) */
+  .pot-banner {
+    margin: 12px;
+    padding: 11px 12px;
+    border-radius: 9px;
+    background:
+      radial-gradient(ellipse 80% 90% at 80% 10%, rgba(245, 179, 36, 0.25), transparent 70%),
+      linear-gradient(135deg, #211d13 0%, #15171b 100%);
+    border: 1px solid rgba(245, 179, 36, 0.32);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .pot-banner-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pot-kicker {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .pot-headline {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: 0.03em;
+    line-height: 1.05;
+  }
+
+  .pot-chip {
+    background: rgba(15, 16, 18, 0.72);
+    border: 1px solid rgba(245, 179, 36, 0.35);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .pot-time-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Live Room / Execution Feed */
+  .sb-label {
+    padding: 4px 14px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .feed {
+    flex: 1;
+    padding: 0 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    max-height: 460px;
+  }
+
+  .feed-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .feed-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+  .feed-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .feed-tag.ok { color: var(--lime); }
+  .feed-tag.warn { color: var(--gold); }
+  .feed-tag.err { color: var(--red); }
+  .feed-t { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+  .feed-body { color: #c9cdd4; font-size: 11.5px; }
+
+  .chat-box {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 6px;
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+    outline: none;
+  }
+  .chat-input:focus { border-color: var(--gold); }
+  .send-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    border: none;
+    background: var(--gold);
+    color: #161103;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { filter: brightness(1.08); }
+
+  /* Main Area */
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(17, 19, 22, 0.88);
+    backdrop-filter: blur(8px);
+  }
+
+  .nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .nav-pill {
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-pill.active {
+    color: var(--text);
+    background: var(--panel);
+    border-color: var(--border-strong);
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .bal-pill {
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .gold-btn {
+    background: linear-gradient(180deg, #ffca42 0%, #e69d12 100%);
+    color: #161003;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-family: var(--display);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 2px 12px rgba(245, 179, 36, 0.25);
+    transition: transform 0.08s, filter 0.12s;
+  }
+  .gold-btn:hover { filter: brightness(1.06); }
+  .gold-btn:active { transform: scale(0.98); }
+
+  .sfx-btn {
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    color: var(--muted);
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .sfx-btn:hover { color: var(--text); }
+
+  /* Stage */
+  .stage {
+    padding: 16px 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Subheader row */
+  .meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+
+  .pair-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .coin-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #27272a, #111);
+    border: 1px solid rgba(245, 179, 36, 0.55);
+    display: grid;
+    place-items: center;
+    font-family: var(--display);
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+
+  .fair-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pill-fair {
+    background: var(--lime-soft);
+    color: var(--lime);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pill-game {
+    background: var(--raised);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  /* History strip (like Last 100 multipliers) */
+  .history-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--dim);
+    font-family: var(--mono);
+  }
+  .hist-pill {
+    padding: 3px 7px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+  }
+  .hist-pill.win { color: var(--lime); border-color: rgba(74, 222, 128, 0.35); background: var(--lime-soft); }
+  .hist-pill.gold { color: var(--gold); border-color: rgba(245, 179, 36, 0.35); background: var(--gold-soft); }
+  .hist-pill.cut { color: var(--red); border-color: rgba(244, 63, 94, 0.35); background: var(--red-soft); }
+  .hist-pill.purp { color: var(--purple); border-color: rgba(192, 132, 252, 0.35); background: rgba(192, 132, 252, 0.1); }
+
+  /* Chart Arena Card */
+  .arena-card {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(245, 179, 36, 0.03) 0%, transparent 35%),
+      var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .arena-card.shake { animation: shake 0.38s ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-4px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+  }
+
+  .arena-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .arena-title {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+  .arena-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .twist-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 7px;
+    background: var(--raised);
+    border: 1px solid var(--border-strong);
+    color: var(--muted);
+    font-family: var(--display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .twist-pill.active {
+    background: var(--gold-soft);
+    border-color: rgba(245, 179, 36, 0.55);
+    color: var(--gold);
+  }
+
+  .chart-wrap {
+    position: relative;
+    height: 245px;
+    width: 100%;
+    border-radius: 9px;
+    background: #101215;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  canvas#priceChart {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .chart-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: rgba(11, 12, 14, 0.8);
+    backdrop-filter: blur(3px);
+    padding: 18px;
+    text-align: center;
+  }
+  .chart-overlay.hidden { display: none; }
+
+  .overlay-title {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .overlay-sub {
+    font-size: 13px;
+    color: #cfd3da;
+    max-width: 390px;
+    line-height: 1.45;
+  }
+
+  /* Bottom Betting/Trade Dock (Flip.gg style) */
+  .action-dock {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 0.7fr 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  @media (max-width: 720px) {
+    .action-dock { grid-template-columns: 1fr 1fr; }
+  }
+
+  .pnl-dock {
+    background: var(--bg-deep);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .pnl-dock .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .pnl-dock .v { font-family: var(--display); font-size: 20px; font-weight: 800; margin-top: 1px; }
+
+  .trade-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--raised);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 11px 10px;
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+  }
+  .trade-btn .key { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+  .trade-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .trade-btn:active:not(:disabled) { transform: scale(0.98); }
+
+  .trade-btn.long.selected {
+    background: var(--lime);
+    border-color: var(--lime);
+    color: #062111;
+    box-shadow: 0 0 18px rgba(74, 222, 128, 0.25);
+  }
+  .trade-btn.long.selected .key { color: rgba(6, 33, 17, 0.7); }
+  .trade-btn.long:hover:not(:disabled):not(.selected) { border-color: var(--lime); background: var(--lime-soft); }
+
+  .trade-btn.short.selected {
+    background: var(--red);
+    border-color: var(--red);
+    color: #26050d;
+    box-shadow: 0 0 18px rgba(244, 63, 94, 0.25);
+  }
+  .trade-btn.short.selected .key { color: rgba(38, 5, 13, 0.75); }
+  .trade-btn.short:hover:not(:disabled):not(.selected) { border-color: var(--red); background: var(--red-soft); }
+
+  .trade-btn.flat.selected {
+    background: var(--gold-soft);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .trade-btn.flat:hover:not(:disabled):not(.selected) { border-color: var(--text); }
+
+  /* Players Grid (Flip.gg target card feel) */
+  .players-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 760px) {
+    .players-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .p-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    transition: border-color 0.2s, transform 0.35s;
+  }
+  .p-card.you { border-color: rgba(245, 179, 36, 0.42); background: linear-gradient(180deg, rgba(245, 179, 36, 0.06), var(--panel)); }
+  .p-card.survived { border-color: rgba(74, 222, 128, 0.5); background: linear-gradient(180deg, rgba(74, 222, 128, 0.09), var(--panel)); }
+  .p-card.eliminated { border-color: rgba(244, 63, 94, 0.45); background: linear-gradient(180deg, rgba(244, 63, 94, 0.08), var(--panel)); opacity: 0.8; }
+  .p-card.flipped { animation: flipIn 0.45s ease; }
+  @keyframes flipIn { 0% { transform: rotateX(70deg); opacity: 0.3; } 100% { transform: rotateX(0); opacity: 1; } }
+
+  .p-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .p-ident { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .p-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-addr { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+  .p-mid { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 5px;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    background: var(--raised);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .badge.long { color: var(--lime); border-color: rgba(74, 222, 128, 0.4); background: var(--lime-soft); }
+  .badge.short { color: var(--red); border-color: rgba(244, 63, 94, 0.4); background: var(--red-soft); }
+  .badge.win { color: var(--lime); border-color: rgba(74, 222, 128, 0.45); background: var(--lime-soft); }
+  .badge.out { color: var(--red); border-color: rgba(244, 63, 94, 0.45); background: var(--red-soft); }
+  .badge.gold { color: var(--gold); border-color: rgba(245, 179, 36, 0.45); background: var(--gold-soft); }
+
+  .peek-btn {
+    background: var(--bg-deep);
+    border: 1px solid var(--border-strong);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .peek-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+  .pos { color: var(--lime); }
+  .neg { color: var(--red); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 460px;
+    background: var(--panel);
+    border: 1px solid rgba(245, 179, 36, 0.35);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-family: var(--display); font-size: 14px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 7px; }
+  .err-banner {
+    background: var(--red-soft);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: var(--red);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 7px;
+  }
+  .code-block {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    color: #d4d8df;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .foot {
+    padding: 10px 18px 16px;
+    font-size: 11px;
+    color: var(--dim);
+    font-family: var(--mono);
+    text-align: center;
+  }
+</style>
+<script src="https://unpkg.com/@solana/web3.js@1.95.8/lib/index.iife.min.js" defer></script>
+<style>
+  .wallet-btn {
+    border: 1px solid rgba(245, 179, 36, 0.45);
+    background: rgba(245, 179, 36, 0.12);
+    color: var(--gold);
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-family: 'Chakra Petch', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: 0.15s ease;
+    white-space: nowrap;
+  }
+  .wallet-btn:hover { background: rgba(245, 179, 36, 0.22); }
+  .wallet-btn.connected {
+    border-color: rgba(74, 222, 128, 0.5);
+    background: rgba(74, 222, 128, 0.12);
+    color: var(--lime);
+  }
+  .devnet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    margin: 0 0 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 11px;
+  }
+  .devnet-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .chain-btn {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #e5e7eb;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-family: 'Chakra Petch', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .chain-btn:hover:not(:disabled) { border-color: rgba(245, 179, 36, 0.6); color: var(--gold); }
+  .chain-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .chain-btn.primary { border-color: rgba(74, 222, 128, 0.45); color: var(--lime); }
+  .chain-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+  }
+  .chain-status a { color: var(--gold); text-decoration: none; }
+  .chain-status a:hover { text-decoration: underline; }
+  .feed-dot {
+    width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+    background: var(--gold); margin-right: 4px;
+  }
+  .feed-dot.live { background: var(--lime); box-shadow: 0 0 8px rgba(74,222,128,0.8); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Left Sidebar (Flip.gg layout) -->
+  <aside class="sidebar">
+    <div class="sb-top">
+      <div class="logo-box">
+        <img src="data:image/jpeg;base64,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" alt="Dark Pool Royale logo" />
+      </div>
+      <div>
+        <div class="brand-word">DARK <span class="gold">POOL</span></div>
+        <div class="brand-sub"><span class="live-dot"></span>4-PLAYER GAME</div>
+      </div>
+    </div>
+
+    <div class="pot-banner">
+      <div class="pot-banner-top">
+        <div>
+          <div class="pot-kicker">Round prize</div>
+          <div class="pot-headline">POT</div>
+        </div>
+        <div class="pot-chip">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7h7l-5.5 4.2L18.5 21 12 16.8 5.5 21l2-7.8L2 9h7z"/></svg>
+          0.20 SOL
+        </div>
+      </div>
+      <div class="pot-time-row">
+        <span>Ends in</span>
+        <span id="sbTimer" style="color:var(--text);font-weight:700;">01:00</span>
+      </div>
+    </div>
+
+    <div class="sb-label">
+      <span>Activity</span>
+      <span id="standingBadge" class="mono">READY</span>
+    </div>
+
+    <div class="feed" id="feedBox"></div>
+
+    <form class="chat-box" id="chatForm">
+      <input class="chat-input" id="chatInput" type="text" placeholder="Your message..." maxlength="90" />
+      <button class="send-btn" type="submit" aria-label="Send message">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+      </button>
+    </form>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="main">
+    <header class="topbar">
+      <div class="nav-tabs">
+        <button class="nav-pill active" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 17l6-6 4 4 6-7"/></svg>
+          Play
+        </button>
+        <button class="nav-pill" id="peekProofTab" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Hidden check
+        </button>
+      </div>
+
+      <div class="top-right">
+        <div class="bal-pill">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg>
+          <span id="potTop">0.20 SOL</span>
+        </div>
+        <button class="wallet-btn" id="walletBtn" type="button">Connect Wallet</button>
+        <button class="gold-btn" id="topStartBtn" type="button">Play Demo</button>
+        <button class="sfx-btn" id="soundToggle" type="button">SFX ON</button>
+        <div class="avatar" style="background:linear-gradient(135deg,#2b220c,#15171b);border-color:rgba(245,179,36,0.55);" title="Your profile">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3l7 4v10l-7 4-7-4V7l7-4z" stroke="#f5b324" stroke-width="2" fill="rgba(245,179,36,0.16)"/>
+            <circle cx="12" cy="12" r="2.6" fill="#f5b324"/>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <div class="stage">
+      <div class="meta-row">
+        <div class="pair-info">
+          <div class="coin-badge">S</div>
+          <div>
+            <span style="font-weight:700;font-size:13px;">SOL / USD</span>
+            <span class="mono" style="font-size:13px;font-weight:700;margin-left:8px;" id="priceDisplay">$145.20</span>
+            <span class="mono" style="font-size:11px;font-weight:700;margin-left:6px;" id="priceDelta">+0.00%</span>
+          </div>
+          <span class="pill-game" id="priceFeedPill"><span class="feed-dot" id="feedDot"></span>Pyth SOL/USD</span>
+        </div>
+
+        <div class="fair-group">
+          <span class="pill-fair">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2L20 6v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+            Fair play
+          </span>
+          <span class="pill-game" id="gameNum">Round 1</span>
+        </div>
+      </div>
+
+      <div class="history-strip">
+        <span>Twists:</span>
+        <span class="hist-pill gold">2X SCORE</span>
+        <span class="hist-pill purp">REVERSE</span>
+        <span class="hist-pill cut">2 OUT</span>
+      </div>
+
+      <div class="devnet-bar">
+        <div class="devnet-actions">
+          <span style="font-weight:700;color:var(--gold);letter-spacing:0.04em;">DEVNET</span>
+          <button class="chain-btn primary" id="btnCreateRoom" type="button" disabled>Create Room</button>
+          <button class="chain-btn" id="btnJoinRoom" type="button" disabled>Join Room</button>
+          <button class="chain-btn" id="btnStartChain" type="button" disabled>Start On-Chain</button>
+          <button class="chain-btn" id="btnSyncPrice" type="button" disabled>Push Pyth Price</button>
+        </div>
+        <div class="chain-status" id="chainStatus">
+          <span>Program: <a href="https://explorer.solana.com/address/3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8?cluster=devnet" target="_blank" rel="noopener">3waak...2xpo8</a></span>
+        </div>
+      </div>
+
+      <section class="arena-card" id="arenaCard">
+        <div class="arena-head">
+          <div>
+            <div class="arena-title">Don't finish last</div>
+            <div class="arena-sub">Pick Up or Down. Nobody sees your move until the end. A random twist hits at 0:30.</div>
+          </div>
+          <div class="twist-pill" id="twistPill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+            <span id="twistLabel">Twist at 0:30</span>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="priceChart"></canvas>
+          <div class="chart-overlay" id="chartOverlay">
+            <div class="overlay-title" id="overlayTitle">Play a 60s Round</div>
+            <div class="overlay-sub" id="overlaySub">4 players put in 0.05 SOL. Pick Up or Down to raise your score. At 0:00, the lowest player is out and the rest split 0.20 SOL.</div>
+            <button class="gold-btn" id="startBtn" type="button" style="padding:11px 22px;font-size:13px;">Start Round</button>
+          </div>
+        </div>
+
+        <div class="action-dock">
+          <div class="pnl-dock">
+            <div class="k">Your Score · <span id="mTrades">0</span> moves (free)</div>
+            <div class="v" id="mTotal">0 bps</div>
+          </div>
+          <button class="trade-btn long" id="btnLong" type="button" disabled>
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/></svg>
+              Up
+            </span>
+            <span class="key">[L]</span>
+          </button>
+          <button class="trade-btn flat selected" id="btnFlat" type="button" disabled>
+            Wait
+            <span class="key">[F]</span>
+          </button>
+          <button class="trade-btn short" id="btnShort" type="button" disabled>
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 7l6 6 4-4 6 7"/><path d="M15 16h5v-5"/></svg>
+              Down
+            </span>
+            <span class="key">[S]</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="players-grid" id="playersGrid"></div>
+    </div>
+
+    <div class="foot">Dark Pool Royale · Live Pyth Hermes SOL/USD + Solana Devnet (<code>3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8</code>)</div>
+  </div>
+</div>
+
+<!-- Privacy Probe Modal -->
+<div class="modal-backdrop" id="peekModal" role="dialog" aria-modal="true" aria-labelledby="peekTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="peekTitle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2.2"><path d="M12 2L20 6v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M12 8v5M12 16h.01"/></svg>
+        Move Is Hidden
+      </div>
+      <button class="sfx-btn" id="closePeek" type="button">ESC</button>
+    </div>
+    <div class="err-banner">Blocked — You cannot see another player's move until the round ends.</div>
+    <div class="code-block" id="peekPayload"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ROUND_SECS = 60;
+  const POT_SOL = 0.20;
+  const TWISTS = [
+    { key: "DoublePnl", label: "2X SCORE", desc: "Score swings count double." },
+    { key: "InvertScoring", label: "REVERSE", desc: "Lowest score now wins." },
+    { key: "DoubleCut", label: "2 OUT", desc: "Bottom 2 players get cut." }
+  ];
+
+  let roundNum = 1;
+  let phase = "idle";
+  let timeLeft = ROUND_SECS;
+  let tickTimer = null;
+  let priceTimer = null;
+  let soundOn = true;
+  let audioCtx = null;
+
+  let startPrice = 145.20;
+  let currentPrice = 145.20;
+  let prices = [];
+  let activeTwist = null;
+  let twistTriggered = false;
+  let players = [];
+
+  const el = (id) => document.getElementById(id);
+  const canvas = el("priceChart");
+  const ctx = canvas.getContext("2d");
+
+  function ensureAudio() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  }
+  function beep(freq, dur = 0.06, type = "sine", gainVal = 0.05) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = gainVal;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (_) {}
+  }
+
+  function fmtTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+  function fmtBps(v) {
+    const n = Math.round(v);
+    return `${n > 0 ? "+" : ""}${n}`;
+  }
+  function shortAddr(s) { return `${s.slice(0, 4)}…${s.slice(-4)}`; }
+
+  function addFeed(tag, body, cls = "") {
+    const box = el("feedBox");
+    const item = document.createElement("div");
+    item.className = "feed-item";
+    const t = fmtTime(ROUND_SECS - timeLeft);
+    item.innerHTML = `<div class="feed-head"><span class="feed-tag ${cls}">${tag}</span><span class="feed-t">${t}</span></div><div class="feed-body">${body}</div>`;
+    box.appendChild(item);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function initPlayers() {
+    players = [
+      { id: "you", name: "You", addr: "8xK9mN2pR4qT7vW3yZ", isYou: true, dir: "Flat", entry: currentPrice, realized: 0, trades: 0, isPrivate: true, eliminated: false, payout: 0 },
+      { id: "r1", name: "0xKuro", addr: "4mV7cB1qL8xP2rT9aE", isYou: false, dir: "Flat", entry: currentPrice, realized: 0, trades: 0, isPrivate: true, eliminated: false, payout: 0, agg: 0.55 },
+      { id: "r2", name: "Sable", addr: "9zQ2dH5wK3nM6yR1uF", isYou: false, dir: "Flat", entry: currentPrice, realized: 0, trades: 0, isPrivate: true, eliminated: false, payout: 0, agg: 0.35 },
+      { id: "r3", name: "Delta9", addr: "2pL8xC4vN7bM1kJ6hD", isYou: false, dir: "Flat", entry: currentPrice, realized: 0, trades: 0, isPrivate: true, eliminated: false, payout: 0, agg: 0.72 }
+    ];
+  }
+
+  function unrealizedBps(p) {
+    if (p.dir === "Flat" || p.entry <= 0) return 0;
+    const raw = ((currentPrice - p.entry) / p.entry) * 10000;
+    let signed = p.dir === "Long" ? raw : -raw;
+    if (activeTwist) {
+      if (activeTwist.key === "DoublePnl") signed *= 2;
+      if (activeTwist.key === "InvertScoring") signed = -signed;
+    }
+    return signed;
+  }
+  function totalBps(p) { return p.realized + unrealizedBps(p); }
+
+  function setDir(p, dir, logIt = false) {
+    if (p.dir === dir) return;
+    if (p.dir !== "Flat") p.realized += unrealizedBps(p);
+    p.dir = dir;
+    p.entry = currentPrice;
+    p.trades += 1;
+    if (logIt) {
+      const lbl = dir === "Long" ? "UP" : dir === "Short" ? "DOWN" : "WAIT";
+      addFeed("MOVE", `${p.name} picked ${lbl} at $${currentPrice.toFixed(2)}`, "ok");
+    }
+  }
+
+  function startRound() {
+    ensureAudio();
+    clearInterval(tickTimer);
+    clearInterval(priceTimer);
+    phase = "live";
+    timeLeft = ROUND_SECS;
+    startPrice = 144 + Math.random() * 4;
+    currentPrice = startPrice;
+    prices = Array.from({ length: 28 }, (_, i) => startPrice + Math.sin(i * 0.45) * 0.16);
+    activeTwist = null;
+    twistTriggered = false;
+
+    el("gameNum").textContent = `Round ${roundNum}`;
+    roundNum += 1;
+
+    initPlayers();
+    setDir(players[1], Math.random() > 0.5 ? "Long" : "Short");
+    setDir(players[2], Math.random() > 0.5 ? "Short" : "Long");
+    setDir(players[3], Math.random() > 0.5 ? "Long" : "Short");
+
+    el("feedBox").innerHTML = "";
+    el("chartOverlay").classList.add("hidden");
+    el("twistPill").classList.remove("active");
+    el("twistLabel").textContent = "Twist at 0:30";
+    setControlsDisabled(false);
+
+    addFeed("POT", "4 players joined. 0.20 SOL in the pot.", "warn");
+    addFeed("HIDDEN", "All moves stay hidden until 0:00.", "ok");
+    beep(520, 0.08, "triangle", 0.06);
+    renderAll();
+
+    priceTimer = setInterval(stepPrice, 350);
+    tickTimer = setInterval(stepClock, 1000);
+  }
+
+  function stepPrice() {
+    if (phase !== "live") return;
+    const vol = activeTwist && activeTwist.key === "DoublePnl" ? 0.58 : 0.38;
+    currentPrice = Math.max(80, currentPrice + (Math.random() - 0.5) * vol);
+    prices.push(currentPrice);
+    if (prices.length > 85) prices.shift();
+
+    players.slice(1).forEach((b) => {
+      if (Math.random() < 0.08 * b.agg) setDir(b, Math.random() > 0.5 ? "Long" : "Short");
+    });
+    renderAll();
+  }
+
+  function stepClock() {
+    if (phase !== "live") return;
+    timeLeft -= 1;
+    if (timeLeft === 30 && !twistTriggered) triggerTwist();
+    if (timeLeft <= 5 && timeLeft > 0) beep(640, 0.04, "sine", 0.04);
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      settleRound();
+      return;
+    }
+    renderAll();
+  }
+
+  function triggerTwist() {
+    twistTriggered = true;
+    activeTwist = TWISTS[Math.floor(Math.random() * TWISTS.length)];
+    el("twistPill").classList.add("active");
+    el("twistLabel").textContent = `${activeTwist.label}`;
+    const card = el("arenaCard");
+    card.classList.remove("shake");
+    void card.offsetWidth;
+    card.classList.add("shake");
+    addFeed("TWIST", `${activeTwist.label} — ${activeTwist.desc}`, "warn");
+    beep(280, 0.14, "sawtooth", 0.05);
+  }
+
+  function settleRound() {
+    clearInterval(tickTimer);
+    clearInterval(priceTimer);
+    phase = "settled";
+    setControlsDisabled(true);
+
+    const ranked = players.map((p) => ({ p, score: totalBps(p) })).sort((a, b) => a.score - b.score);
+    const cuts = activeTwist && activeTwist.key === "DoubleCut" ? 2 : 1;
+    const survivors = players.length - cuts;
+    const share = POT_SOL / survivors;
+
+    ranked.forEach((it, idx) => {
+      it.p.isPrivate = false;
+      it.p.finalScore = it.score;
+      it.p.eliminated = idx < cuts;
+      it.p.payout = it.p.eliminated ? 0 : share;
+    });
+
+    const you = players[0];
+    el("overlayTitle").textContent = you.eliminated ? "You're Out" : `You Won +${you.payout.toFixed(4)} SOL`;
+    el("overlaySub").textContent = `Final price: $${currentPrice.toFixed(2)} · Your score: ${fmtBps(you.finalScore)}. All moves shown below.`;
+    el("startBtn").textContent = "Play Again";
+    el("chartOverlay").classList.remove("hidden");
+
+    addFeed("DONE", `${cuts} out · ${survivors} split 0.20 SOL (${share.toFixed(4)} SOL each).`, "ok");
+    beep(you.eliminated ? 190 : 659, 0.2, "triangle", 0.06);
+    renderAll(true);
+  }
+
+  function setControlsDisabled(dis) {
+    ["btnLong", "btnFlat", "btnShort"].forEach((id) => { el(id).disabled = dis; });
+  }
+
+  function openPeek(id) {
+    ensureAudio();
+    const t = players.find((p) => p.id === id) || players[1];
+    beep(160, 0.14, "square", 0.04);
+    addFeed("BLOCKED", `Could not view ${t.name}'s hidden move.`, "err");
+    const progId = "3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8";
+    const roomLine = window.__dprState?.roomPda ? `Room PDA: ${window.__dprState.roomPda}` : "Room PDA: (Connect wallet & create room for live probe)";
+    el("peekPayload").textContent =
+`Player: ${t.name}
+Program: ${progId}
+${roomLine}
+Instruction: probe_player_position
+Permission CPI: UpdateEphemeralPermissionCpi (TX_LOGS | TX_MESSAGE | TX_BALANCES)
+Result: CrossReadDenied (error 6013)
+
+Everyone's move is kept private in the MagicBlock Private ER while the round is live. At 0:00, all moves reveal together.`;
+    el("peekModal").classList.add("open");
+  }
+
+  function renderPlayers(flip = false) {
+    const grid = el("playersGrid");
+    grid.innerHTML = "";
+
+    const lockIco = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+    const crownIco = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-2L2 7l5.5 4L12 4l4.5 7L22 7l-1 9H3z"/></svg>`;
+    const outIco = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 5l14 14M19 5L5 19"/></svg>`;
+    const eyeIco = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3l18 18"/><path d="M9.9 5.2A9.7 9.7 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 4.1"/></svg>`;
+
+    players.forEach((p) => {
+      const card = document.createElement("div");
+      card.className = "p-card";
+      if (p.isYou) card.classList.add("you");
+      if (phase === "settled") {
+        card.classList.add(p.eliminated ? "eliminated" : "survived");
+        if (flip && !p.isYou) card.classList.add("flipped");
+      }
+
+      const show = p.isYou || !p.isPrivate;
+      const sc = phase === "settled" ? p.finalScore : totalBps(p);
+
+      let badge = "";
+      if (phase === "settled") {
+        badge = p.eliminated
+          ? `<span class="badge out">${outIco}OUT</span>`
+          : `<span class="badge win">${crownIco}+${p.payout.toFixed(3)}</span>`;
+      } else if (show) {
+        const dLbl = p.dir === "Long" ? "Up" : p.dir === "Short" ? "Down" : "Wait";
+        badge = `<span class="badge ${p.dir === "Long" ? "long" : p.dir === "Short" ? "short" : "gold"}">${dLbl}</span>`;
+      } else {
+        badge = `<span class="badge">${lockIco}HIDDEN</span>`;
+      }
+
+      const action = (!p.isYou && p.isPrivate && phase === "live")
+        ? `<button class="peek-btn" data-peek="${p.id}" type="button">${eyeIco}Check</button>`
+        : `<span class="mono" style="font-size:12px;font-weight:700;color:${show ? (sc >= 0 ? "var(--lime)" : "var(--red)") : "var(--dim)"};">${show ? fmtBps(sc) : "••••"}</span>`;
+
+      const avatarMap = {
+        you: {
+          bg: "linear-gradient(135deg,#2b220c,#15171b)",
+          bd: "rgba(245,179,36,0.55)",
+          svg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 4v10l-7 4-7-4V7l7-4z" stroke="#f5b324" stroke-width="2" fill="rgba(245,179,36,0.18)"/><circle cx="12" cy="12" r="2.5" fill="#f5b324"/></svg>`
+        },
+        r1: {
+          bg: "linear-gradient(135deg,#10261b,#15171b)",
+          bd: "rgba(74,222,128,0.45)",
+          svg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" stroke="#4ade80" stroke-width="2" fill="rgba(74,222,128,0.14)"/><circle cx="12" cy="12" r="2.2" fill="#4ade80"/></svg>`
+        },
+        r2: {
+          bg: "linear-gradient(135deg,#231433,#15171b)",
+          bd: "rgba(192,132,252,0.45)",
+          svg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 4l8 14H4L12 4z" stroke="#c084fc" stroke-width="2" fill="rgba(192,132,252,0.14)"/><path d="M12 10v4" stroke="#c084fc" stroke-width="2"/></svg>`
+        },
+        r3: {
+          bg: "linear-gradient(135deg,#2b1219,#15171b)",
+          bd: "rgba(244,63,94,0.45)",
+          svg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="#f43f5e" stroke-width="2" fill="rgba(244,63,94,0.14)"/><path d="M12 5v14M5 12h14" stroke="#f43f5e" stroke-width="1.6"/></svg>`
+        }
+      };
+      const av = avatarMap[p.id] || avatarMap.r1;
+
+      card.innerHTML = `
+        <div class="p-top">
+          <div class="p-ident">
+            <div class="avatar" style="background:${av.bg};border-color:${av.bd};">${av.svg}</div>
+            <div class="p-name">${p.name} ${p.isYou ? `<span style="color:var(--gold);font-size:10px;font-family:var(--mono);">YOU</span>` : ""}</div>
+          </div>
+          ${badge}
+        </div>
+        <div class="p-mid">
+          <span class="p-addr">${shortAddr(p.addr)}</span>
+          ${action}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll("[data-peek]").forEach((b) => {
+      b.addEventListener("click", () => openPeek(b.getAttribute("data-peek")));
+    });
+
+    const st = el("standingBadge");
+    if (phase === "idle") { st.textContent = "READY"; st.style.color = "var(--dim)"; }
+    else if (phase === "live") {
+      const ranked = [...players].sort((a, b) => totalBps(a) - totalBps(b));
+      const cuts = activeTwist && activeTwist.key === "DoubleCut" ? 2 : 1;
+      const safe = ranked.findIndex((x) => x.isYou) >= cuts;
+      st.textContent = safe ? "SAFE" : "AT RISK";
+      st.style.color = safe ? "var(--lime)" : "var(--red)";
+    } else {
+      st.textContent = players[0].eliminated ? "OUT" : "WON";
+      st.style.color = players[0].eliminated ? "var(--red)" : "var(--lime)";
+    }
+  }
+
+  function drawChart() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(rect.width));
+    const h = Math.max(150, Math.floor(rect.height));
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle right-hand reveal zone (inspired by Flip.gg target grid)
+    const splitX = w * 0.72;
+    ctx.fillStyle = "rgba(255,255,255,0.018)";
+    ctx.fillRect(splitX, 0, w - splitX, h);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.045)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (h / 4) * i;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(244,63,94,0.35)";
+    ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, h); ctx.stroke();
+
+    // Target zone label
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.font = "600 10px ui-monospace, monospace";
+    ctx.fillText("FINISH", splitX + 10, 18);
+
+    if (prices.length < 2) return;
+    const you = players[0];
+    const minP = Math.min(...prices, you && you.dir !== "Flat" ? you.entry : Infinity) - 0.35;
+    const maxP = Math.max(...prices, you && you.dir !== "Flat" ? you.entry : -Infinity) + 0.35;
+    const range = Math.max(0.5, maxP - minP);
+
+    const xOf = (i) => (i / Math.max(1, prices.length - 1)) * (splitX - 10) + 6;
+    const yOf = (p) => h - 18 - ((p - minP) / range) * (h - 36);
+
+    // Soft golden gradient fill underneath line
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "rgba(245, 179, 36, 0.24)");
+    grad.addColorStop(1, "rgba(245, 179, 36, 0.0)");
+
+    ctx.beginPath();
+    prices.forEach((p, i) => {
+      const x = xOf(i), y = yOf(p);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(xOf(prices.length - 1), h);
+    ctx.lineTo(xOf(0), h);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Golden price line
+    ctx.strokeStyle = "#f5b324";
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    prices.forEach((p, i) => {
+      const x = xOf(i), y = yOf(p);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Entry line
+    if (you && you.dir !== "Flat" && phase === "live") {
+      const ey = yOf(you.entry);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = you.dir === "Long" ? "rgba(74,222,128,0.65)" : "rgba(244,63,94,0.65)";
+      ctx.beginPath(); ctx.moveTo(0, ey); ctx.lineTo(splitX, ey); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Glowing endpoint dot
+    const lx = xOf(prices.length - 1);
+    const ly = yOf(prices[prices.length - 1]);
+    ctx.fillStyle = "rgba(245,179,36,0.28)";
+    ctx.beginPath(); ctx.arc(lx, ly, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffcf5a";
+    ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function renderAll(flip = false) {
+    const pct = ((currentPrice - startPrice) / startPrice) * 100;
+    el("priceDisplay").textContent = `$${currentPrice.toFixed(2)}`;
+    const dEl = el("priceDelta");
+    dEl.textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
+    dEl.style.color = pct >= 0 ? "var(--lime)" : "var(--red)";
+    el("sbTimer").textContent = fmtTime(timeLeft);
+
+    const you = players[0];
+    if (you) {
+      el("btnLong").classList.toggle("selected", you.dir === "Long");
+      el("btnFlat").classList.toggle("selected", you.dir === "Flat");
+      el("btnShort").classList.toggle("selected", you.dir === "Short");
+      const tot = totalBps(you);
+      const tEl = el("mTotal");
+      tEl.textContent = fmtBps(tot);
+      tEl.className = `v ${tot > 0 ? "pos" : tot < 0 ? "neg" : ""}`;
+      el("mTrades").textContent = String(you.trades);
+    }
+    renderPlayers(flip);
+    drawChart();
+  }
+
+  el("startBtn").addEventListener("click", startRound);
+  el("topStartBtn").addEventListener("click", startRound);
+  el("peekProofTab").addEventListener("click", () => openPeek("r1"));
+  el("btnLong").addEventListener("click", () => { if (phase !== "live") return; ensureAudio(); setDir(players[0], "Long", true); beep(580, 0.05, "triangle", 0.05); renderAll(); });
+  el("btnFlat").addEventListener("click", () => { if (phase !== "live") return; ensureAudio(); setDir(players[0], "Flat", true); beep(360, 0.05, "sine", 0.04); renderAll(); });
+  el("btnShort").addEventListener("click", () => { if (phase !== "live") return; ensureAudio(); setDir(players[0], "Short", true); beep(440, 0.05, "triangle", 0.05); renderAll(); });
+
+  el("soundToggle").addEventListener("click", () => {
+    soundOn = !soundOn;
+    el("soundToggle").textContent = soundOn ? "SFX ON" : "SFX OFF";
+  });
+
+  el("chatForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = el("chatInput").value.trim();
+    if (!val) return;
+    addFeed("YOU", val.replace(/[<>&]/g, ""), "warn");
+    el("chatInput").value = "";
+  });
+
+  el("closePeek").addEventListener("click", () => el("peekModal").classList.remove("open"));
+  el("peekModal").addEventListener("click", (e) => { if (e.target === el("peekModal")) el("peekModal").classList.remove("open"); });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") el("peekModal").classList.remove("open");
+    if (phase !== "live" || document.activeElement === el("chatInput")) return;
+    const k = e.key.toLowerCase();
+    if (k === "l") el("btnLong").click();
+    if (k === "f") el("btnFlat").click();
+    if (k === "s") el("btnShort").click();
+  });
+  window.addEventListener("resize", drawChart);
+
+  prices = Array.from({ length: 34 }, (_, i) => startPrice + Math.sin(i * 0.38) * 0.38 + (i * 0.012));
+  currentPrice = prices[prices.length - 1];
+  initPlayers();
+  addFeed("WELCOME", "4 seats open. Hit Start Round to play.", "warn");
+  addFeed("PRIVATE", "Moves stay hidden until the timer hits 0:00.", "ok");
+  renderAll();
+})();
+</script>
+
+<script>
+(() => {
+  const PROGRAM_ID_STR = "3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8";
+  const DEVNET_RPC = "https://api.devnet.solana.com";
+  const PYTH_SOL_FEED = "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d";
+  const HERMES_URL = `https://hermes.pyth.network/v2/updates/price/latest?ids[]=${PYTH_SOL_FEED}`;
+  const SYSTEM_PROGRAM_STR = "11111111111111111111111111111111";
+
+  const state = (window.__dprState = {
+    wallet: null,
+    provider: null,
+    connection: null,
+    roomId: null,
+    roomPda: null,
+    vaultPda: null,
+    playerStatePda: null,
+    sessionKeypair: null,
+    pythPrice: null,
+    pythLive: false,
+    lastSig: null,
+  });
+
+  const $ = (id) => document.getElementById(id);
+
+  function setStatus(html) {
+    const node = $("chainStatus");
+    if (node) node.innerHTML = html;
+  }
+
+  function txLink(sig) {
+    const short = sig.slice(0, 6) + "..." + sig.slice(-4);
+    return `<a href="https://explorer.solana.com/tx/${sig}?cluster=devnet" target="_blank" rel="noopener">${short}</a>`;
+  }
+
+  function addrLink(addr) {
+    const short = addr.slice(0, 5) + "..." + addr.slice(-4);
+    return `<a href="https://explorer.solana.com/address/${addr}?cluster=devnet" target="_blank" rel="noopener">${short}</a>`;
+  }
+
+  function updateButtons() {
+    const connected = !!state.wallet;
+    if ($("btnCreateRoom")) $("btnCreateRoom").disabled = !connected;
+    if ($("btnJoinRoom")) $("btnJoinRoom").disabled = !connected || !state.roomPda;
+    if ($("btnStartChain")) $("btnStartChain").disabled = !connected || !state.roomPda;
+    if ($("btnSyncPrice")) $("btnSyncPrice").disabled = !connected || !state.roomPda || !state.pythPrice;
+  }
+
+  async function ixDiscriminator(name) {
+    const data = new TextEncoder().encode("global:" + name);
+    const hash = await crypto.subtle.digest("SHA-256", data);
+    return new Uint8Array(hash).slice(0, 8);
+  }
+
+  function encodeU64LE(n) {
+    const buf = new ArrayBuffer(8);
+    const view = new DataView(buf);
+    view.setBigUint64(0, BigInt(n), true);
+    return new Uint8Array(buf);
+  }
+
+  function concatBytes(...arrays) {
+    const total = arrays.reduce((sum, a) => sum + a.length, 0);
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const a of arrays) {
+      out.set(a, offset);
+      offset += a.length;
+    }
+    return out;
+  }
+
+  function getWalletProvider() {
+    if (window.phantom?.solana?.isPhantom) return window.phantom.solana;
+    if (window.solflare?.isSolflare) return window.solflare;
+    if (window.backpack?.solana) return window.backpack.solana;
+    if (window.solana) return window.solana;
+    return null;
+  }
+
+  async function connectWallet() {
+    const btn = $("walletBtn");
+    const provider = getWalletProvider();
+    if (!provider) {
+      setStatus(`<span>No Solana wallet found · install <a href="https://phantom.app/" target="_blank" rel="noopener">Phantom</a></span>`);
+      return;
+    }
+    try {
+      const resp = await provider.connect();
+      const pubkey = resp?.publicKey || provider.publicKey;
+      state.provider = provider;
+      state.wallet = pubkey;
+      state.connection = new window.solanaWeb3.Connection(DEVNET_RPC, "confirmed");
+      const bal = await state.connection.getBalance(pubkey);
+      const sol = (bal / 1e9).toFixed(2);
+      const short = pubkey.toBase58().slice(0, 4) + "..." + pubkey.toBase58().slice(-4);
+      btn.textContent = `${short} · ${sol} SOL`;
+      btn.classList.add("connected");
+      setStatus(`<span>Connected · Program: ${addrLink(PROGRAM_ID_STR)}</span>`);
+      updateButtons();
+    } catch (e) {
+      setStatus(`<span style="color:#f43f5e;">Wallet connect cancelled</span>`);
+    }
+  }
+
+  async function sendIx(ix) {
+    const { Transaction } = window.solanaWeb3;
+    const tx = new Transaction().add(ix);
+    tx.feePayer = state.wallet;
+    const { blockhash, lastValidBlockHeight } = await state.connection.getLatestBlockhash("confirmed");
+    tx.recentBlockhash = blockhash;
+    const signed = await state.provider.signTransaction(tx);
+    const sig = await state.connection.sendRawTransaction(signed.serialize(), { skipPreflight: false });
+    await state.connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
+    state.lastSig = sig;
+    return sig;
+  }
+
+  async function createRoom() {
+    if (!state.wallet || !window.solanaWeb3) return;
+    const { PublicKey, TransactionInstruction } = window.solanaWeb3;
+    try {
+      setStatus(`<span>Sending create_room on devnet...</span>`);
+      const programId = new PublicKey(PROGRAM_ID_STR);
+      const systemProgram = new PublicKey(SYSTEM_PROGRAM_STR);
+      const roomId = BigInt(Math.floor(Date.now() / 1000));
+      const buyIn = 50_000_000n; // 0.05 SOL
+      const durationSecs = 60n;
+      const priceScaled = BigInt(Math.round((state.pythPrice || 145.2) * 1e6));
+
+      const roomIdBytes = encodeU64LE(roomId);
+      const [roomPda] = PublicKey.findProgramAddressSync(
+        [new TextEncoder().encode("room"), state.wallet.toBytes(), roomIdBytes],
+        programId
+      );
+      const [vaultPda] = PublicKey.findProgramAddressSync(
+        [new TextEncoder().encode("vault"), roomPda.toBytes()],
+        programId
+      );
+
+      const disc = await ixDiscriminator("create_room");
+      const data = concatBytes(disc, roomIdBytes, encodeU64LE(buyIn), encodeU64LE(durationSecs), encodeU64LE(priceScaled));
+
+      const ix = new TransactionInstruction({
+        programId,
+        keys: [
+          { pubkey: state.wallet, isSigner: true, isWritable: true },
+          { pubkey: roomPda, isSigner: false, isWritable: true },
+          { pubkey: vaultPda, isSigner: false, isWritable: true },
+          { pubkey: systemProgram, isSigner: false, isWritable: false },
+        ],
+        data,
+      });
+
+      const sig = await sendIx(ix);
+      state.roomId = roomId;
+      state.roomPda = roomPda.toBase58();
+      state.vaultPda = vaultPda.toBase58();
+      setStatus(`<span>Room live ${addrLink(state.roomPda)} · tx ${txLink(sig)}</span>`);
+      updateButtons();
+    } catch (e) {
+      setStatus(`<span style="color:#f43f5e;">create_room failed: ${e.message?.slice(0, 56) || e}</span>`);
+    }
+  }
+
+  async function joinRoom() {
+    if (!state.wallet || !state.roomPda || !window.solanaWeb3) return;
+    const { PublicKey, Keypair, TransactionInstruction } = window.solanaWeb3;
+    try {
+      setStatus(`<span>Sending join_room + session key...</span>`);
+      const programId = new PublicKey(PROGRAM_ID_STR);
+      const systemProgram = new PublicKey(SYSTEM_PROGRAM_STR);
+      const roomPda = new PublicKey(state.roomPda);
+      const vaultPda = new PublicKey(state.vaultPda);
+      const [playerStatePda] = PublicKey.findProgramAddressSync(
+        [new TextEncoder().encode("player"), roomPda.toBytes(), state.wallet.toBytes()],
+        programId
+      );
+      const sessionKp = Keypair.generate();
+      const disc = await ixDiscriminator("join_room");
+      const data = concatBytes(disc, sessionKp.publicKey.toBytes());
+
+      const ix = new TransactionInstruction({
+        programId,
+        keys: [
+          { pubkey: state.wallet, isSigner: true, isWritable: true },
+          { pubkey: roomPda, isSigner: false, isWritable: true },
+          { pubkey: vaultPda, isSigner: false, isWritable: true },
+          { pubkey: playerStatePda, isSigner: false, isWritable: true },
+          { pubkey: systemProgram, isSigner: false, isWritable: false },
+        ],
+        data,
+      });
+
+      const sig = await sendIx(ix);
+      state.playerStatePda = playerStatePda.toBase58();
+      state.sessionKeypair = sessionKp;
+      setStatus(`<span>Joined! PDA ${addrLink(state.playerStatePda)} · tx ${txLink(sig)}</span>`);
+      updateButtons();
+    } catch (e) {
+      setStatus(`<span style="color:#f43f5e;">join_room failed: ${e.message?.slice(0, 56) || e}</span>`);
+    }
+  }
+
+  async function startOnChain() {
+    if (!state.wallet || !state.roomPda || !window.solanaWeb3) return;
+    const { PublicKey, TransactionInstruction } = window.solanaWeb3;
+    try {
+      setStatus(`<span>Sending start_round...</span>`);
+      const programId = new PublicKey(PROGRAM_ID_STR);
+      const disc = await ixDiscriminator("start_round");
+      const ix = new TransactionInstruction({
+        programId,
+        keys: [
+          { pubkey: state.wallet, isSigner: true, isWritable: false },
+          { pubkey: new PublicKey(state.roomPda), isSigner: false, isWritable: true },
+        ],
+        data: disc,
+      });
+      const sig = await sendIx(ix);
+      setStatus(`<span>Round started · tx ${txLink(sig)}</span>`);
+    } catch (e) {
+      setStatus(`<span style="color:#f43f5e;">start_round failed (need 2+ players): ${e.message?.slice(0, 42) || e}</span>`);
+    }
+  }
+
+  async function pushPythPrice() {
+    if (!state.wallet || !state.roomPda || !state.pythPrice || !window.solanaWeb3) return;
+    const { PublicKey, TransactionInstruction } = window.solanaWeb3;
+    try {
+      const scaled = BigInt(Math.round(state.pythPrice * 1e6));
+      setStatus(`<span>Pushing $${state.pythPrice.toFixed(2)} to devnet...</span>`);
+      const programId = new PublicKey(PROGRAM_ID_STR);
+      const disc = await ixDiscriminator("update_price");
+      const data = concatBytes(disc, encodeU64LE(scaled));
+      const ix = new TransactionInstruction({
+        programId,
+        keys: [
+          { pubkey: state.wallet, isSigner: true, isWritable: false },
+          { pubkey: new PublicKey(state.roomPda), isSigner: false, isWritable: true },
+        ],
+        data,
+      });
+      const sig = await sendIx(ix);
+      setStatus(`<span>Price updated ($${state.pythPrice.toFixed(2)}) · tx ${txLink(sig)}</span>`);
+    } catch (e) {
+      setStatus(`<span style="color:#f43f5e;">update_price failed: ${e.message?.slice(0, 48) || e}</span>`);
+    }
+  }
+
+  async function pollPyth() {
+    try {
+      const res = await fetch(HERMES_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const json = await res.json();
+      const entry = json?.parsed?.[0]?.price;
+      if (!entry) throw new Error("No price payload");
+      const price = Number(entry.price) * Math.pow(10, Number(entry.expo));
+      if (!Number.isFinite(price) || price <= 0) throw new Error("Bad price");
+      state.pythPrice = price;
+      state.pythLive = true;
+      const dot = $("feedDot");
+      if (dot) dot.classList.add("live");
+      const pill = $("priceFeedPill");
+      if (pill) pill.innerHTML = `<span class="feed-dot live" id="feedDot"></span>Pyth live`;
+      const disp = $("priceDisplay");
+      if (disp) disp.textContent = "$" + price.toFixed(2);
+      updateButtons();
+    } catch {
+      state.pythLive = false;
+      const dot = $("feedDot");
+      if (dot) dot.classList.remove("live");
+    }
+  }
+
+  $("walletBtn")?.addEventListener("click", connectWallet);
+  $("btnCreateRoom")?.addEventListener("click", createRoom);
+  $("btnJoinRoom")?.addEventListener("click", joinRoom);
+  $("btnStartChain")?.addEventListener("click", startOnChain);
+  $("btnSyncPrice")?.addEventListener("click", pushPythPrice);
+
+  pollPyth();
+  setInterval(pollPyth, 2000);
+})();
+</script>
+</body>
+</html>

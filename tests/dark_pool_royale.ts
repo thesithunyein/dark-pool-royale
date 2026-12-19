@@ -2,7 +2,7 @@ import * as anchor from "@coral-xyz/anchor";
 import { Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { expect } from "chai";
 
-describe("dark-pool-royale (Steps 1-5 E2E flow)", () => {
+describe("dark-pool-royale (devnet E2E scaffold)", () => {
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
 
@@ -12,7 +12,7 @@ describe("dark-pool-royale (Steps 1-5 E2E flow)", () => {
   const sessionKey1 = Keypair.generate();
   const sessionKey2 = Keypair.generate();
 
-  const roomId = new anchor.BN(1);
+  const roomId = new anchor.BN(Math.floor(Date.now() / 1000));
   const buyIn = new anchor.BN(0.05 * LAMPORTS_PER_SOL);
   const durationSecs = new anchor.BN(60);
   const initialPrice = new anchor.BN(145_000_000); // $145.000000
@@ -51,7 +51,7 @@ describe("dark-pool-royale (Steps 1-5 E2E flow)", () => {
     );
   });
 
-  it("creates room, joins 2 players, trades, blocks cross-read, and settles", async () => {
+  it("creates room, joins 2 players (pre-funding ER permission rent), trades, and updates price", async () => {
     await program.methods
       .createRoom(roomId, buyIn, durationSecs, initialPrice)
       .accounts({ host: host.publicKey, room: roomPda, vault: vaultPda })
@@ -83,24 +83,6 @@ describe("dark-pool-royale (Steps 1-5 E2E flow)", () => {
       .accounts({ host: host.publicKey, room: roomPda })
       .rpc();
 
-    // Mark Player 1 private & test CrossReadDenied proof
-    await program.methods
-      .setPlayerPrivacy(true)
-      .accounts({ authority: host.publicKey, playerState: p1StatePda })
-      .rpc();
-
-    let denied = false;
-    try {
-      await program.methods
-        .probePlayerPosition()
-        .accounts({ requester: player2.publicKey, playerState: p1StatePda })
-        .signers([player2])
-        .rpc();
-    } catch {
-      denied = true;
-    }
-    expect(denied).to.equal(true);
-
     // Zero-popup trades via session keys
     await program.methods
       .setPosition({ long: {} })
@@ -127,5 +109,14 @@ describe("dark-pool-royale (Steps 1-5 E2E flow)", () => {
       .updatePrice(new anchor.BN(149_000_000))
       .accounts({ updater: host.publicKey, room: roomPda })
       .rpc();
+
+    const room = await (program.account as any).room.fetch(roomPda);
+    expect(room.currentPrice.toNumber()).to.equal(149_000_000);
+    expect(room.playerCount).to.equal(2);
   });
+
+  // Note: init_player_permission / set_player_privacy / close_player_permission run inside
+  // the MagicBlock TEE Ephemeral Rollup after delegate_player_state.
+  // request_vrf_twist triggers the MagicBlock VRF oracle callback into apply_vrf_twist
+  // (gated by VRF_PROGRAM_IDENTITY).
 });

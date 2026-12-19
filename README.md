@@ -1,4 +1,4 @@
-﻿# Dark Pool Royale
+# Dark Pool Royale
 
 4-player blind trading battle royale on Solana built for **MagicBlock Solana Blitz v11** (Entertainment Finance).
 
@@ -9,6 +9,19 @@ Players buy in to a `SOL/USD` escrow pot, delegate their `PlayerState` PDA to a 
 - **Network:** Solana Devnet (`https://api.devnet.solana.com`)
 - **Latest Deploy Tx:** `4wTbAs5iga21nDLGPPaUcwKpyBrWDVEjhsCm1u9naG7Hz9qHCJyN66a4VjB3E2VQGaqfdSmytc83iNiv1rGSHTS5`
 - **Explorer:** https://explorer.solana.com/address/3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8?cluster=devnet
+
+## Live App (`app/index.html`)
+Zero-build single-page arena connecting directly to:
+- **Solana Wallets:** Phantom, Solflare, and Backpack with live devnet SOL balance
+- **Pyth Hermes `SOL/USD` Feed:** Live price polling with automatic indicator (`Pyth live`)
+- **Devnet Program Actions:** `Create Room`, `Join Room` (with fresh ephemeral session key), `Start On-Chain`, and `Push Pyth Price` with Explorer tx links
+- **Hidden Check Modal:** Surfaces `probe_player_position` / `CrossReadDenied (6013)` proof details for the active room and deployed program
+
+Run locally:
+
+    npx serve app
+
+Or deploy `app/` directly to Vercel, Netlify, or GitHub Pages.
 
 ## Architecture & On-Chain Instructions
 Built with `anchor-lang 1.2.2`, `ephemeral-rollups-sdk 0.18.2` (`anchor`, `access-control`, `vrf`), and `ephemeral-vrf-sdk 0.18.2`.
@@ -25,11 +38,12 @@ Built with `anchor-lang 1.2.2`, `ephemeral-rollups-sdk 0.18.2` (`anchor`, `acces
 - **Settlement & Payout:** `undelegate_player_state` (`MagicIntentBundleBuilder::commit_and_undelegate`), `settle_round`, `claim_payout`
 
 ## Repository Layout
+- `app/index.html`: Live wallet-connected arena with Pyth Hermes `SOL/USD` feed and devnet transaction bar
 - `programs/dark_pool_royale/src/lib.rs`: Anchor program with MagicBlock Private ER, Permission, and VRF CPIs
 - `programs/dark_pool_royale/src/state.rs`: `Room`, `PlayerState`, `RoomStatus`, `Direction`, `TwistType`, and integer basis-point PnL math
 - `programs/dark_pool_royale/src/errors.rs`: Custom program errors including `CrossReadDenied` (`6013`)
-- `tests/dark_pool_royale.ts`: End-to-end test scaffold covering room join, privacy checks, session-key trades, and price movement
-- `preview/index.html`: Standalone interactive arena UI preview
+- `tests/dark_pool_royale.ts`: End-to-end test scaffold covering room creation, joining, session-key trades, and price movement
+- `preview/index.html`: Original standalone simulation preview
 
 ## Build & Deploy
 Run inside WSL from the repo root:
@@ -38,8 +52,3 @@ Run inside WSL from the repo root:
     anchor deploy --provider.cluster devnet --no-idl
 
 `--no-idl` skips the optional on-chain IDL upload step when using Anchor CLI `0.32.1` with `anchor-lang 1.2.2`. Clients load `target/idl/dark_pool_royale.json` directly.
-
-## Remaining Milestones
-- Wire `preview/index.html` into a live `app/` frontend with wallet connect, `target/idl/dark_pool_royale.json`, and live Pyth Hermes `SOL/USD` prices
-- Record ~60s end-to-end demo video
-- Submit on `build.magicblock.app`
