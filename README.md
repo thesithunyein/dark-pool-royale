@@ -1,24 +1,45 @@
-# Dark Pool Royale (Steps 1-5 Scaffold)
+﻿# Dark Pool Royale
 
-Blind trading battle royale on Solana built for **Solana Blitz v11** (Entertainment Finance).
+4-player blind trading battle royale on Solana built for **MagicBlock Solana Blitz v11** (Entertainment Finance).
 
-## What's included
-- `Anchor.toml` & `Cargo.toml` configured for `anchor 0.32.1` and `ephemeral-rollups-sdk 0.18` (`anchor`, `vrf` features).
-- `programs/dark_pool_royale/src/state.rs`: `Room`, `PlayerState`, `RoomStatus`, `Direction`, `TwistType`, and integer basis-point PnL math.
-- `programs/dark_pool_royale/src/errors.rs`: Custom errors including `CrossReadDenied`.
-- `programs/dark_pool_royale/src/lib.rs`:
-  - `create_room` / `join_room` / `start_round` (escrowed SOL pot in Vault PDA)
-  - `delegate_player_state` (MagicBlock ER delegation hook)
-  - `set_player_privacy` & `probe_player_position` (Private ER privacy flag + Tenor-style failed-read proof)
-  - `set_position` (session-key trades with zero popups)
-  - `update_price` (Pyth price update entry point)
-  - `apply_vrf_twist` (mid-round twist: `DoublePnl`, `InvertScoring`, `DoubleCut`)
-  - `undelegate_player_state` (`MagicIntentBundleBuilder` commit + undelegate)
-  - `settle_round` & `claim_payout` (ranking, elimination cutline, pot split)
-- `tests/dark_pool_royale.ts`: E2E test flow covering room join, privacy denial proof, session-key trades, and price movement.
+Players buy in to a `SOL/USD` escrow pot, delegate their `PlayerState` PDA to a MagicBlock Private Ephemeral Rollup (TEE), trade silently with session keys, survive a mid-round VRF twist, and reveal everything at settlement.
 
-## Next steps on your machine
-1. Generate a fresh program ID with `anchor keys sync` and replace the placeholder ID in `Anchor.toml` and `lib.rs`.
-2. Wire the exact `CreateEphemeralPermissionCpi` and `#[vrf]`/`#[vrf_callback]` account macros from your installed `ephemeral-rollups-sdk 0.18.x` docs (`docs.magicblock.gg`).
-3. Run `anchor build && anchor deploy --provider.cluster devnet`.
-4. Proceed to **Step 6-8**: Next.js arena UI, live Pyth Hermes feed, and "Try to Peek" privacy drawer.
+## Devnet Deployment
+- **Program ID:** `3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8`
+- **Network:** Solana Devnet (`https://api.devnet.solana.com`)
+- **Latest Deploy Tx:** `4wTbAs5iga21nDLGPPaUcwKpyBrWDVEjhsCm1u9naG7Hz9qHCJyN66a4VjB3E2VQGaqfdSmytc83iNiv1rGSHTS5`
+- **Explorer:** https://explorer.solana.com/address/3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8?cluster=devnet
+
+## Architecture & On-Chain Instructions
+Built with `anchor-lang 1.2.2`, `ephemeral-rollups-sdk 0.18.2` (`anchor`, `access-control`, `vrf`), and `ephemeral-vrf-sdk 0.18.2`.
+
+- **Lobby & Escrow:** `create_room`, `join_room` (pre-funds `PlayerState` PDA with ephemeral permission rent), `start_round`
+- **Private ER Delegation:** `delegate_player_state` (`delegate_pda` with `DelegateConfig`)
+- **Ephemeral Permissions:**
+  - `init_player_permission` (`CreateEphemeralPermissionCpi` on the ER)
+  - `set_player_privacy` (`UpdateEphemeralPermissionCpi` restricting `TX_LOGS_FLAG | TX_MESSAGE_FLAG | TX_BALANCES_FLAG` to the player owner)
+  - `close_player_permission` (`CloseEphemeralPermissionCpi` refunding rent to the `PlayerState` PDA)
+- **Privacy Proof Hook:** `probe_player_position` (returns `CrossReadDenied` / error `6013` when another wallet reads a private player state)
+- **Live Trading:** `update_price` (price input scaled by `1e6`), `set_position` (session-key trades: `Long`, `Short`, `Flat`)
+- **Mid-Round VRF Twist:** `request_vrf_twist` (`create_request_randomness_ix`) and `apply_vrf_twist` (callback gated by `VRF_PROGRAM_IDENTITY`), rolling `DoublePnl`, `InvertScoring`, or `DoubleCut`
+- **Settlement & Payout:** `undelegate_player_state` (`MagicIntentBundleBuilder::commit_and_undelegate`), `settle_round`, `claim_payout`
+
+## Repository Layout
+- `programs/dark_pool_royale/src/lib.rs`: Anchor program with MagicBlock Private ER, Permission, and VRF CPIs
+- `programs/dark_pool_royale/src/state.rs`: `Room`, `PlayerState`, `RoomStatus`, `Direction`, `TwistType`, and integer basis-point PnL math
+- `programs/dark_pool_royale/src/errors.rs`: Custom program errors including `CrossReadDenied` (`6013`)
+- `tests/dark_pool_royale.ts`: End-to-end test scaffold covering room join, privacy checks, session-key trades, and price movement
+- `preview/index.html`: Standalone interactive arena UI preview
+
+## Build & Deploy
+Run inside WSL from the repo root:
+
+    anchor build
+    anchor deploy --provider.cluster devnet --no-idl
+
+`--no-idl` skips the optional on-chain IDL upload step when using Anchor CLI `0.32.1` with `anchor-lang 1.2.2`. Clients load `target/idl/dark_pool_royale.json` directly.
+
+## Remaining Milestones
+- Wire `preview/index.html` into a live `app/` frontend with wallet connect, `target/idl/dark_pool_royale.json`, and live Pyth Hermes `SOL/USD` prices
+- Record ~60s end-to-end demo video
+- Submit on `build.magicblock.app`
