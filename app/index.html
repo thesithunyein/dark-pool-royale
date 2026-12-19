@@ -3067,6 +3067,97 @@
     padding: 8px 10px !important;
   }
 </style>
+<style>
+  /* === v23.2 FINAL MICRO-POLISH === */
+
+  /* 1. Razor-sharp score inside yellow You card (while keeping address soft gray) */
+  #playersGrid .p-card.you .p-addr,
+  #playersGrid .p-card.you .mono:first-child {
+    color: #3f3f46 !important;
+    font-weight: 700 !important;
+  }
+  #playersGrid .p-card.you .p-bot > .mono:last-child,
+  #playersGrid .p-card.you .p-foot > .mono:last-child,
+  #playersGrid .p-card.you > div:last-child > span:last-child,
+  #playersGrid .p-card.you > div:last-child > div:last-child {
+    color: #14532d !important;
+    font-weight: 900 !important;
+    font-size: 13.5px !important;
+  }
+
+  /* 2. Match Pyth feed, Devnet, and SFX ON pills to the crisp white cartoon bar */
+  #priceFeedPill {
+    background: #eef6ff !important;
+    color: #111318 !important;
+    border: 2px solid #111318 !important;
+    border-radius: 999px !important;
+    box-shadow: 0 2px 0 #111318 !important;
+    font-weight: 800 !important;
+    padding: 4px 10px !important;
+  }
+  #priceFeedPill .feed-dot {
+    border: 1.5px solid #111318 !important;
+  }
+  #openChainModalBtn {
+    background: #fef9c3 !important;
+    color: #111318 !important;
+    border: 2.5px solid #111318 !important;
+    border-radius: 12px !important;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 4px 0 #111318 !important;
+    font-weight: 800 !important;
+    padding: 7px 13px !important;
+    transition: transform 0.08s ease, box-shadow 0.08s ease !important;
+  }
+  #openChainModalBtn:hover {
+    transform: translateY(-1px) !important;
+  }
+  #openChainModalBtn:active {
+    transform: translateY(2px) !important;
+    box-shadow: 0 2px 0 #111318 !important;
+  }
+  #openChainModalBtn .feed-dot {
+    border: 1.5px solid #111318 !important;
+  }
+  #soundToggle {
+    background: #ffffff !important;
+    color: #111318 !important;
+    border: 2.5px solid #111318 !important;
+    border-radius: 12px !important;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 4px 0 #111318 !important;
+    font-weight: 800 !important;
+    padding: 7px 12px !important;
+    transition: transform 0.08s ease, box-shadow 0.08s ease !important;
+  }
+  #soundToggle:hover {
+    background: #f1f5f9 !important;
+    transform: translateY(-1px) !important;
+  }
+  #soundToggle:active {
+    transform: translateY(2px) !important;
+    box-shadow: 0 2px 0 #111318 !important;
+  }
+
+  /* 3. Consistent vertical baseline & gap on topbar controls */
+  .top-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  .p-card .badge {
+    border: 1.5px solid #111318 !important;
+    border-radius: 7px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  /* 4. Crisp hover polish on chart-wrap & trade-btn */
+  .trade-btn:active {
+    transform: translateY(2px) !important;
+  }
+  .arena-head {
+    align-items: center !important;
+  }
+</style>
 </head>
 <body>
 <div class="shell">
