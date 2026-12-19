@@ -6,10 +6,10 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-dark_pool_royale = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+dark_pool_royale = "3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8"
 
 [programs.devnet]
-dark_pool_royale = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+dark_pool_royale = "3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8"
 
 [registry]
 url = "https://api.apr.dev"

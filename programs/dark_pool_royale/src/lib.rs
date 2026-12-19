@@ -1,8 +1,20 @@
 use anchor_lang::prelude::*;
 use anchor_lang::system_program::{self, Transfer};
+use ephemeral_rollups_sdk::access_control::{
+    instructions::{
+        CloseEphemeralPermissionCpi, CreateEphemeralPermissionCpi, UpdateEphemeralPermissionCpi,
+    },
+    structs::{
+        EphemeralMembersArgs, EphemeralPermission, Member, TX_BALANCES_FLAG, TX_LOGS_FLAG,
+        TX_MESSAGE_FLAG,
+    },
+};
 use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral};
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
+use ephemeral_vrf_sdk::anchor::vrf;
+use ephemeral_vrf_sdk::instructions::{create_request_randomness_ix, RequestRandomnessParams};
+use ephemeral_vrf_sdk::types::SerializableAccountMeta;
 
 pub mod errors;
 pub mod state;
@@ -10,7 +22,7 @@ pub mod state;
 use errors::RoyaleError;
 use state::*;
 
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
+declare_id!("3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8");
 
 #[ephemeral]
 #[program]
@@ -50,7 +62,8 @@ pub mod dark_pool_royale {
         Ok(())
     }
 
-    /// Step 2b: Player joins the room, deposits buy-in into the Vault PDA, and registers a session key.
+    /// Step 2b: Player joins the room, deposits buy-in into the Vault PDA, pre-funds
+    /// PlayerState with ephemeral permission rent, and registers a session key.
     pub fn join_room(ctx: Context<JoinRoom>, session_key: Pubkey) -> Result<()> {
         let room = &mut ctx.accounts.room;
         require!(room.status == RoomStatus::Lobby, RoyaleError::RoomNotOpen);
@@ -61,13 +74,28 @@ pub mod dark_pool_royale {
         );
 
         let cpi_ctx = CpiContext::new(
-            ctx.accounts.system_program.to_account_info(),
+            ctx.accounts.system_program.key(),
             Transfer {
                 from: ctx.accounts.player.to_account_info(),
                 to: ctx.accounts.vault.to_account_info(),
             },
         );
         system_program::transfer(cpi_ctx, room.buy_in_lamports)?;
+
+        // Pre-fund the PlayerState PDA so it can pay EphemeralPermission rent on the ER.
+        let perm_rent_ctx = CpiContext::new(
+            ctx.accounts.system_program.key(),
+            Transfer {
+                from: ctx.accounts.player.to_account_info(),
+                to: ctx.accounts.player_state.to_account_info(),
+            },
+        );
+        system_program::transfer(
+            perm_rent_ctx,
+            ephemeral_rollups_sdk::ephemeral_accounts::rent(
+                EphemeralPermission::size_of(1) as u32,
+            ),
+        )?;
 
         room.pot_lamports = room
             .pot_lamports
@@ -91,7 +119,6 @@ pub mod dark_pool_royale {
         state.has_claimed = false;
         state.bump = ctx.bumps.player_state;
 
-        // Auto-start when room hits capacity (or host can start early via start_round).
         if room.player_count == room.max_players {
             let now = Clock::get()?.unix_timestamp;
             room.start_ts = now;
@@ -122,8 +149,15 @@ pub mod dark_pool_royale {
         room_key: Pubkey,
         owner_key: Pubkey,
     ) -> Result<()> {
-        let player_state = &ctx.accounts.pda;
-        require!(player_state.owner == ctx.accounts.payer.key(), RoyaleError::UnauthorizedTrader);
+        {
+            let data = ctx.accounts.pda.try_borrow_data()?;
+            let mut slice: &[u8] = &data;
+            let player_state = PlayerState::try_deserialize(&mut slice)?;
+            require!(
+                player_state.owner == ctx.accounts.payer.key(),
+                RoyaleError::UnauthorizedTrader
+            );
+        }
 
         ctx.accounts.delegate_pda(
             &ctx.accounts.payer,
@@ -136,22 +170,110 @@ pub mod dark_pool_royale {
         Ok(())
     }
 
-    /// Step 3b: Mark PlayerState privacy flag inside ER (paired with MagicBlock EphemeralPermission CPI).
-    /// When private, only `owner` is allowed in the TEE EphemeralPermission member list.
-    pub fn set_player_privacy(ctx: Context<SetPlayerPrivacy>, is_private: bool) -> Result<()> {
-        let state = &mut ctx.accounts.player_state;
-        require!(
-            ctx.accounts.authority.key() == state.owner,
-            RoyaleError::UnauthorizedTrader
-        );
-        state.is_private = is_private;
-        // NOTE: Invoke MagicBlock `CreateEphemeralPermissionCpi` / update members CPI on the TEE ER
-        // using `permission_program` and `EphemeralMembersArgs { is_private, members: vec![state.owner] }`.
-        // Kept explicit here so `anchor build` aligns directly with your installed 0.18.x permission module.
+    /// Step 3b-1: Create EphemeralPermission directly on the ER (idempotent).
+    /// Delegated PlayerState PDA signs with its seeds and pays rent from pre-funded lamports.
+    pub fn init_player_permission(ctx: Context<PlayerPermissionContext>) -> Result<()> {
+        if ctx.accounts.permission.lamports() > 0 {
+            return Ok(());
+        }
+        let room_key = ctx.accounts.room.key();
+        let owner_key = ctx.accounts.player_state.owner;
+        let signers = [
+            PLAYER_SEED,
+            room_key.as_ref(),
+            owner_key.as_ref(),
+            &[ctx.bumps.player_state],
+        ];
+        CreateEphemeralPermissionCpi {
+            payer: ctx.accounts.player_state.to_account_info(),
+            permissioned_account: ctx.accounts.player_state.to_account_info(),
+            permission: ctx.accounts.permission.to_account_info(),
+            vault: ctx.accounts.ephemeral_vault.to_account_info(),
+            magic_program: ctx.accounts.magic_program.to_account_info(),
+            permission_program: ctx.accounts.permission_program.to_account_info(),
+            args: EphemeralMembersArgs {
+                is_private: false,
+                members: vec![],
+            },
+        }
+        .invoke_signed(&[&signers])?;
         Ok(())
     }
 
-    /// Step 3c: Proof hook for the "Try to Peek" UI panel (mirrors Tenor v7 CrossReadDenied proof).
+    /// Step 3b-2: Toggle PlayerState privacy on the ER via MagicBlock UpdateEphemeralPermissionCpi.
+    pub fn set_player_privacy(
+        ctx: Context<PlayerPermissionContext>,
+        is_private: bool,
+    ) -> Result<()> {
+        require!(
+            ctx.accounts.authority.key() == ctx.accounts.player_state.owner,
+            RoyaleError::UnauthorizedTrader
+        );
+        let room_key = ctx.accounts.room.key();
+        let owner_key = ctx.accounts.player_state.owner;
+        let signers = [
+            PLAYER_SEED,
+            room_key.as_ref(),
+            owner_key.as_ref(),
+            &[ctx.bumps.player_state],
+        ];
+        let members = if is_private {
+            vec![Member {
+                flags: TX_LOGS_FLAG | TX_MESSAGE_FLAG | TX_BALANCES_FLAG,
+                pubkey: owner_key,
+            }]
+        } else {
+            vec![]
+        };
+        UpdateEphemeralPermissionCpi {
+            payer: ctx.accounts.player_state.to_account_info(),
+            permissioned_account: ctx.accounts.player_state.to_account_info(),
+            permission: ctx.accounts.permission.to_account_info(),
+            vault: ctx.accounts.ephemeral_vault.to_account_info(),
+            magic_program: ctx.accounts.magic_program.to_account_info(),
+            permission_program: ctx.accounts.permission_program.to_account_info(),
+            authority: ctx.accounts.player_state.to_account_info(),
+            authority_is_signer: false,
+            args: EphemeralMembersArgs {
+                is_private,
+                members,
+            },
+        }
+        .invoke_signed(&[&signers])?;
+
+        ctx.accounts.player_state.is_private = is_private;
+        Ok(())
+    }
+
+    /// Step 3b-3: Close EphemeralPermission on the ER and refund rent to PlayerState PDA.
+    pub fn close_player_permission(ctx: Context<PlayerPermissionContext>) -> Result<()> {
+        require!(
+            ctx.accounts.authority.key() == ctx.accounts.player_state.owner,
+            RoyaleError::UnauthorizedTrader
+        );
+        let room_key = ctx.accounts.room.key();
+        let owner_key = ctx.accounts.player_state.owner;
+        let signers = [
+            PLAYER_SEED,
+            room_key.as_ref(),
+            owner_key.as_ref(),
+            &[ctx.bumps.player_state],
+        ];
+        CloseEphemeralPermissionCpi {
+            payer: ctx.accounts.player_state.to_account_info(),
+            permissioned_account: ctx.accounts.player_state.to_account_info(),
+            permission: ctx.accounts.permission.to_account_info(),
+            vault: ctx.accounts.ephemeral_vault.to_account_info(),
+            magic_program: ctx.accounts.magic_program.to_account_info(),
+            permission_program: ctx.accounts.permission_program.to_account_info(),
+            authority: ctx.accounts.player_state.to_account_info(),
+            authority_is_signer: false,
+        }
+        .invoke_signed(&[&signers])?;
+        Ok(())
+    }
+
+    /// Step 3c: Proof hook for the "Check / Hidden" UI modal (CrossReadDenied).
     pub fn probe_player_position(ctx: Context<ProbePlayerPosition>) -> Result<()> {
         let state = &ctx.accounts.player_state;
         if state.is_private && ctx.accounts.requester.key() != state.owner {
@@ -183,7 +305,6 @@ pub mod dark_pool_royale {
         );
         require!(!state.is_eliminated, RoyaleError::PlayerEliminated);
 
-        // Lock in prior open position PnL before flipping direction.
         if state.direction != Direction::Flat {
             let delta = state.unrealized_pnl_bps(room.current_price, room.twist);
             state.realized_pnl_bps = state.realized_pnl_bps.saturating_add(delta);
@@ -195,16 +316,39 @@ pub mod dark_pool_royale {
         Ok(())
     }
 
-    /// Step 4: Consume MagicBlock VRF randomness at the halfway point to trigger a surprise twist.
-    /// Wire the caller context with `#[vrf]` / `#[vrf_callback]` from `ephemeral_rollups_sdk::vrf`.
-    pub fn apply_vrf_twist(ctx: Context<ApplyVrfTwist>, randomness: [u8; 32]) -> Result<()> {
-        let room = &mut ctx.accounts.room;
+    /// Step 4a: Request verifiable randomness from MagicBlock VRF oracle at the midpoint.
+    pub fn request_vrf_twist(ctx: Context<RequestVrfTwist>, client_seed: u8) -> Result<()> {
+        let room = &ctx.accounts.room;
         require!(room.status == RoomStatus::Live, RoyaleError::RoundNotLive);
         require!(!room.twist_triggered, RoyaleError::TwistAlreadyTriggered);
 
         let now = Clock::get()?.unix_timestamp;
         let midpoint = room.start_ts + (room.duration_secs / 2);
         require!(now >= midpoint, RoyaleError::TwistTooEarly);
+
+        let ix = create_request_randomness_ix(RequestRandomnessParams {
+            payer: ctx.accounts.payer.key(),
+            oracle_queue: ctx.accounts.oracle_queue.key(),
+            callback_program_id: crate::ID,
+            callback_discriminator: crate::instruction::ApplyVrfTwist::DISCRIMINATOR.to_vec(),
+            caller_seed: [client_seed; 32],
+            accounts_metas: Some(vec![SerializableAccountMeta {
+                pubkey: ctx.accounts.room.key(),
+                is_signer: false,
+                is_writable: true,
+            }]),
+            ..Default::default()
+        });
+        ctx.accounts
+            .invoke_signed_vrf(&ctx.accounts.payer.to_account_info(), &ix)?;
+        Ok(())
+    }
+
+    /// Step 4b: VRF callback gated by VRF_PROGRAM_IDENTITY to trigger a surprise twist.
+    pub fn apply_vrf_twist(ctx: Context<ApplyVrfTwist>, randomness: [u8; 32]) -> Result<()> {
+        let room = &mut ctx.accounts.room;
+        require!(room.status == RoomStatus::Live, RoyaleError::RoundNotLive);
+        require!(!room.twist_triggered, RoyaleError::TwistAlreadyTriggered);
 
         let pick = randomness[0] % 3;
         room.twist = match pick {
@@ -218,18 +362,18 @@ pub mod dark_pool_royale {
 
     /// Step 5b: Commit & undelegate PlayerState back to Solana L1 via MagicIntentBundleBuilder.
     pub fn undelegate_player_state(ctx: Context<CommitPlayerState>) -> Result<()> {
+        let player_state_info = ctx.accounts.player_state.to_account_info();
         MagicIntentBundleBuilder::new(
             ctx.accounts.payer.to_account_info(),
             ctx.accounts.magic_context.to_account_info(),
             ctx.accounts.magic_program.to_account_info(),
         )
-        .commit_and_undelegate(vec![ctx.accounts.player_state.to_account_info()])
+        .commit_and_undelegate(&[player_state_info])
         .build_and_invoke()?;
         Ok(())
     }
 
     /// Step 5c: Finalize scores, apply elimination cutline, and open payouts on Solana.
-    /// Expects all `PlayerState` accounts for the room in `remaining_accounts`.
     pub fn settle_round(ctx: Context<SettleRound>) -> Result<()> {
         let room = &mut ctx.accounts.room;
         require!(room.status == RoomStatus::Live, RoyaleError::RoundNotLive);
@@ -246,7 +390,6 @@ pub mod dark_pool_royale {
         }
         require!(scores.len() >= 2, RoyaleError::NotEnoughPlayers);
 
-        // Sort ascending so worst performers are first.
         scores.sort_by_key(|(_, pnl)| *pnl);
 
         let cuts = match room.twist {
@@ -260,7 +403,7 @@ pub mod dark_pool_royale {
             let mut read_slice: &[u8] = &data;
             let mut ps = PlayerState::try_deserialize(&mut read_slice)?;
             ps.final_pnl_bps = *final_pnl;
-            ps.is_private = false; // Reveal at settlement.
+            ps.is_private = false;
             ps.is_eliminated = rank_pos < cuts;
             let mut write_slice: &mut [u8] = &mut data;
             ps.try_serialize(&mut write_slice)?;
@@ -316,7 +459,7 @@ pub struct CreateRoom<'info> {
         seeds = [VAULT_SEED, room.key().as_ref()],
         bump
     )]
-    pub vault: AccountInfo<'info>,
+    pub vault: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
 }
 
@@ -332,7 +475,7 @@ pub struct JoinRoom<'info> {
         seeds = [VAULT_SEED, room.key().as_ref()],
         bump = room.vault_bump
     )]
-    pub vault: AccountInfo<'info>,
+    pub vault: UncheckedAccount<'info>,
     #[account(
         init,
         payer = player,
@@ -357,21 +500,37 @@ pub struct StartRound<'info> {
 pub struct DelegatePlayerState<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
-    /// CHECK: Delegated PlayerState PDA verified via seeds.
+    /// CHECK: Delegated PlayerState PDA verified inside handler via try_deserialize.
     #[account(
         mut,
         del,
         seeds = [PLAYER_SEED, room_key.as_ref(), owner_key.as_ref()],
         bump
     )]
-    pub pda: Account<'info, PlayerState>,
+    pub pda: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
-pub struct SetPlayerPrivacy<'info> {
+pub struct PlayerPermissionContext<'info> {
     pub authority: Signer<'info>,
-    #[account(mut)]
+    /// CHECK: Room account used in PlayerState PDA seeds.
+    pub room: UncheckedAccount<'info>,
+    #[account(
+        mut,
+        seeds = [PLAYER_SEED, room.key().as_ref(), player_state.owner.as_ref()],
+        bump
+    )]
     pub player_state: Account<'info, PlayerState>,
+    /// CHECK: EphemeralPermission PDA created/updated on ER.
+    #[account(mut)]
+    pub permission: UncheckedAccount<'info>,
+    /// CHECK: MagicBlock ephemeral vault PDA.
+    #[account(mut)]
+    pub ephemeral_vault: UncheckedAccount<'info>,
+    /// CHECK: MagicBlock Magic Program.
+    pub magic_program: UncheckedAccount<'info>,
+    /// CHECK: MagicBlock Permission Program (ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1).
+    pub permission_program: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -395,9 +554,21 @@ pub struct SetPosition<'info> {
     pub player_state: Account<'info, PlayerState>,
 }
 
+#[vrf]
+#[derive(Accounts)]
+pub struct RequestVrfTwist<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    pub room: Account<'info, Room>,
+    /// CHECK: MagicBlock VRF oracle queue account.
+    #[account(mut)]
+    pub oracle_queue: AccountInfo<'info>,
+}
+
 #[derive(Accounts)]
 pub struct ApplyVrfTwist<'info> {
-    pub authority: Signer<'info>,
+    #[account(address = ephemeral_vrf_sdk::consts::VRF_PROGRAM_IDENTITY)]
+    pub vrf_program_identity: Signer<'info>,
     #[account(mut)]
     pub room: Account<'info, Room>,
 }
@@ -428,7 +599,7 @@ pub struct ClaimPayout<'info> {
         seeds = [VAULT_SEED, room.key().as_ref()],
         bump = room.vault_bump
     )]
-    pub vault: AccountInfo<'info>,
+    pub vault: UncheckedAccount<'info>,
     #[account(mut)]
     pub player_state: Account<'info, PlayerState>,
 }
