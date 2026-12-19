@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://dark-pool-royale.vercel.app/"><img src="https://img.shields.io/badge/Live_Demo-Play_Now-111318?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo" /></a>
   <a href="https://explorer.solana.com/address/3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8?cluster=devnet"><img src="https://img.shields.io/badge/Solana_Devnet-Deployed-16a34a?style=flat-square&logo=solana&logoColor=white" alt="Solana Devnet" /></a>
   <a href="https://docs.magicblock.gg"><img src="https://img.shields.io/badge/MagicBlock-ER_%7C_Privacy_%7C_VRF-f59e0b?style=flat-square" alt="MagicBlock" /></a>
   <a href="https://www.anchor-lang.com/"><img src="https://img.shields.io/badge/Anchor-1.2.2-512bd4?style=flat-square" alt="Anchor" /></a>
