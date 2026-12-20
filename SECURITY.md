@@ -11,7 +11,7 @@ Dark Pool Royale is a hackathon MVP deployed strictly on **Solana Devnet**:
 
 - **Ephemeral Permission Privacy:** Player moves are sealed mid-round via MagicBlock Ephemeral Permissions (`CreateEphemeralPermissionCpi`, `UpdateEphemeralPermissionCpi`, `CloseEphemeralPermissionCpi`).
 - **Cross-Read Protection:** Unauthorized reads of a rival's sealed position fail onchain with `CrossReadDenied` (`6013`).
-- **VRF Signer Verification:** `apply_vrf_twist` enforces `VRF_PROGRAM_IDENTITY` signer validation so only verified MagicBlock VRF callbacks can trigger a mid-round twist.
+- **VRF Signer Verification:** `apply_vrf_twist` accepts the scoped MagicBlock VRF signer derived for this program. Requests use MagicBlock's default Solana queue.
 - **PDA Escrow Isolation:** Room funds are held in program-derived accounts and distributed solely through `claim_payout` after `settle_round`.
 
 ## Reporting a Vulnerability

@@ -13,7 +13,8 @@ use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral};
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
 use ephemeral_vrf_sdk::anchor::vrf;
-use ephemeral_vrf_sdk::instructions::{create_request_randomness_ix, RequestRandomnessParams};
+use ephemeral_vrf_sdk::consts::{program_identity_pubkey, scoped_vrf_identity_const, DEFAULT_QUEUE};
+use ephemeral_vrf_sdk::instructions::{create_request_randomness_ix_const, RequestRandomnessParams};
 use ephemeral_vrf_sdk::types::SerializableAccountMeta;
 
 pub mod errors;
@@ -326,25 +327,29 @@ pub mod dark_pool_royale {
         let midpoint = room.start_ts + (room.duration_secs / 2);
         require!(now >= midpoint, RoyaleError::TwistTooEarly);
 
-        let ix = create_request_randomness_ix(RequestRandomnessParams {
-            payer: ctx.accounts.payer.key(),
-            oracle_queue: ctx.accounts.oracle_queue.key(),
-            callback_program_id: crate::ID,
-            callback_discriminator: crate::instruction::ApplyVrfTwist::DISCRIMINATOR.to_vec(),
-            caller_seed: [client_seed; 32],
-            accounts_metas: Some(vec![SerializableAccountMeta {
-                pubkey: ctx.accounts.room.key(),
-                is_signer: false,
-                is_writable: true,
-            }]),
-            ..Default::default()
-        });
+        const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
+        let ix = create_request_randomness_ix_const(
+            RequestRandomnessParams {
+                payer: ctx.accounts.payer.key(),
+                oracle_queue: ctx.accounts.oracle_queue.key(),
+                callback_program_id: crate::ID,
+                callback_discriminator: crate::instruction::ApplyVrfTwist::DISCRIMINATOR.to_vec(),
+                caller_seed: [client_seed; 32],
+                accounts_metas: Some(vec![SerializableAccountMeta {
+                    pubkey: ctx.accounts.room.key(),
+                    is_signer: false,
+                    is_writable: true,
+                }]),
+                ..Default::default()
+            },
+            PROGRAM_IDENTITY,
+        );
         ctx.accounts
             .invoke_signed_vrf(&ctx.accounts.payer.to_account_info(), &ix)?;
         Ok(())
     }
 
-    /// Step 4b: VRF callback gated by VRF_PROGRAM_IDENTITY to trigger a surprise twist.
+    /// Step 4b: Accept the verified callback signed by this program's scoped VRF identity.
     pub fn apply_vrf_twist(ctx: Context<ApplyVrfTwist>, randomness: [u8; 32]) -> Result<()> {
         let room = &mut ctx.accounts.room;
         require!(room.status == RoomStatus::Live, RoyaleError::RoundNotLive);
@@ -561,13 +566,15 @@ pub struct RequestVrfTwist<'info> {
     pub payer: Signer<'info>,
     pub room: Account<'info, Room>,
     /// CHECK: MagicBlock VRF oracle queue account.
-    #[account(mut)]
-    pub oracle_queue: AccountInfo<'info>,
+    #[account(mut, address = DEFAULT_QUEUE)]
+    pub oracle_queue: UncheckedAccount<'info>,
 }
+
+const SCOPED_VRF_IDENTITY: Pubkey = Pubkey::new_from_array(scoped_vrf_identity_const(&crate::ID).0);
 
 #[derive(Accounts)]
 pub struct ApplyVrfTwist<'info> {
-    #[account(address = ephemeral_vrf_sdk::consts::VRF_PROGRAM_IDENTITY)]
+    #[account(address = SCOPED_VRF_IDENTITY)]
     pub vrf_program_identity: Signer<'info>,
     #[account(mut)]
     pub room: Account<'info, Room>,

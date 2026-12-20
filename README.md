@@ -49,9 +49,10 @@
 | Check | Link / Location |
 | :--- | :--- |
 | **Live Devnet Program** | [`3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8`](https://explorer.solana.com/address/3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8?cluster=devnet) |
-| **Latest Deploy Tx** | [`4wTbAs5iga21nDLGPPaUcwKpyBrWDVEjhsCm1u9naG7Hz9qHCJyN66a4VjB3E2VQGaqfdSmytc83iNiv1rGSHTS5`](https://explorer.solana.com/tx/4wTbAs5iga21nDLGPPaUcwKpyBrWDVEjhsCm1u9naG7Hz9qHCJyN66a4VjB3E2VQGaqfdSmytc83iNiv1rGSHTS5?cluster=devnet) |
-| **20s Demo Flow** | Serve `app/` → click **`Fast Demo (20s)`** → toggle **`UP`/`WAIT`/`DOWN`** → watch **`VRF Twist`** → check final standings |
-| **Privacy Proof** | Click **`Hidden check`** tab (`probe_player_position` → `CrossReadDenied 6013`) |
+| **Latest Deploy Tx** | [Devnet program upgrade](https://explorer.solana.com/tx/5NJu1DC12ud1y2UwyokEdWpe5zMZSMQRnJRUYaoMrMusTakcB4BgKsnQ9pR64qSnJ4sRyqKAEKrWpvBptJWWsyWK?cluster=devnet) |
+| **VRF Integration Proof** | [Verified callback that applied Reverse Scoring](https://explorer.solana.com/tx/3H5Zr2Mvd2ubgAKybdKEpCNXU1UF6K6L9nMWVhNnXvw1UphczBVnvXBirP6Z6iPhQXtbbFYdodm8nHiENG2hKXRk?cluster=devnet) · [Randomness request](https://explorer.solana.com/tx/2prYxtwMh3KwiQfCekCjmZDi6v9Mc1rkgfn5MekXqSYGSgLSMHc7Rts2uPaNCEBUavrdUjjA4qB5wzq1gEwi8k9C?cluster=devnet) |
+| **Live VRF Demo** | Click **Play with live VRF (Devnet)**, approve setup, then request the twist at the 30-second pause. Open the verified callback link shown above the arena. |
+| **Wallet-free Practice** | Click **Fast Practice (20s)** for a simulated round. The **Hidden check (simulated)** tab shows an example privacy result. |
 | **Onchain Source** | [`programs/dark_pool_royale/src/lib.rs`](./programs/dark_pool_royale/src/lib.rs) (15 instructions) |
 
 ## How It Works
@@ -59,7 +60,7 @@
 1. **Join Lobby:** 4 players enter (`create_room` / `join_room`), funding the `0.20 SOL` pot and permission rent.
 2. **Seal Positions:** `start_round` delegates state PDAs (`delegate_player_state`) and locks moves via MagicBlock permissions.
 3. **Flip Blindly:** Switch between **`UP [L]`**, **`WAIT [F]`**, and **`DOWN [S]`** as live Pyth Hermes `SOL/USD` ticks stream in. Cross-reads revert with `CrossReadDenied (6013)`.
-4. **Mid-Round Twist (`0:30`):** `request_vrf_twist` / `apply_vrf_twist` (`VRF_PROGRAM_IDENTITY`) triggers **DOUBLE CUT**, **REVERSE SCORING**, or **2X SCORE**.
+4. **Mid-Round Twist (`0:30`):** `request_vrf_twist` and the scoped MagicBlock callback `apply_vrf_twist` select **DOUBLE CUT**, **REVERSE SCORING**, or **2X SCORE**.
 5. **Reveal & Settle (`0:00`):** `undelegate_player_state` commits back to L1, `close_player_permission` reveals moves, `settle_round` eliminates the lowest scorer(s), and winners call `claim_payout`.
 
 ## System Architecture
@@ -136,7 +137,14 @@ sequenceDiagram
 | **Solana Anchor Program** | **Live on Devnet** | All 15 instructions deployed (`3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8`). |
 | **Pyth `SOL/USD` Feed** | **Live in Browser** | Streams real prices from `hermes.pyth.network`. |
 | **Wallet Connect** | **Live in Browser** | Phantom, Solflare, and Backpack support with Explorer links. |
-| **Browser Gameplay Loop** | **Simulated Client-Side** | Runs locally in `app/index.html` (no `sendTransaction` in the browser UI yet) so judges can demo in 20s without wallet popups. |
+| **Browser Gameplay Loop** | **Practice + Live VRF** | Practice uses local bots, prices, scoring, and payouts. Live VRF opens a zero-buy-in devnet room and applies the MagicBlock callback's twist to the practice arena. |
+
+### Run the live VRF demo
+
+1. Open the arena in a browser with a Solana wallet and devnet SOL for account rent and transaction fees.
+2. Select **Play with live VRF (Devnet)**. Approve the setup transaction, which starts a room with your wallet and a temporary guest.
+3. At 30 seconds, select **Request MagicBlock twist** and approve the request. The practice clock resumes after the callback is verified.
+4. Open **Explorer proof** above the arena. That transaction is the oracle callback into `apply_vrf_twist`.
 
 ## Quick Start
 
