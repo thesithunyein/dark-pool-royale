@@ -3251,6 +3251,287 @@
     .overlay-title { font-size: 18px !important; }
   }
 </style>
+<style id="dpr-mobile-ux-fix">
+  /* General mobile safety & touch polish */
+  html, body {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  button, .nav-pill, .trade-btn, .gold-btn, .wallet-btn, .chain-pill, .sfx-btn, .fast-demo-btn, .chain-btn {
+    touch-action: manipulation !important;
+  }
+
+  /* Tablet / narrow laptop: stack sidebar below or compact top layout */
+  @media (max-width: 960px) {
+    .shell {
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100vw !important;
+      min-height: 100vh !important;
+      height: auto !important;
+      overflow-x: hidden !important;
+    }
+    .main {
+      order: 1 !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    .sidebar {
+      order: 2 !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      height: auto !important;
+      border-right: none !important;
+      border-top: 3px solid #111318 !important;
+      padding: 12px 14px calc(18px + env(safe-area-inset-bottom)) !important;
+      gap: 10px !important;
+    }
+    .sb-top {
+      justify-content: center !important;
+      padding: 2px 0 !important;
+    }
+    .dp-wordmark {
+      max-width: 140px !important;
+      height: auto !important;
+    }
+    .feed {
+      max-height: 180px !important;
+      min-height: 92px !important;
+      overflow-y: auto !important;
+    }
+    .players-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
+  }
+
+  /* Phone layout (<= 640px) */
+  @media (max-width: 640px) {
+    .topbar {
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      padding: calc(10px + env(safe-area-inset-top)) 12px 10px !important;
+      height: auto !important;
+      min-height: 0 !important;
+    }
+    .nav-tabs {
+      display: flex !important;
+      flex: 1 1 100% !important;
+      gap: 6px !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+    .nav-pill {
+      flex: 1 1 0 !important;
+      justify-content: center !important;
+      min-height: 40px !important;
+      padding: 8px 10px !important;
+      font-size: 12px !important;
+      white-space: nowrap !important;
+    }
+    .top-right {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    .top-right .bal-pill,
+    .top-right .avatar {
+      display: none !important;
+    }
+    .top-right .chain-pill,
+    .top-right .wallet-btn,
+    .top-right .gold-btn,
+    .top-right .sfx-btn {
+      min-height: 38px !important;
+      padding: 6px 11px !important;
+      font-size: 12px !important;
+      flex: 1 1 auto !important;
+      justify-content: center !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+    }
+
+    .stage {
+      padding: 10px 10px 14px !important;
+      gap: 10px !important;
+    }
+    .meta-row {
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+      align-items: center !important;
+    }
+    .pair-info {
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+      font-size: 12px !important;
+    }
+    .fair-group {
+      gap: 6px !important;
+      flex-wrap: wrap !important;
+    }
+    .history-strip {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      overflow-x: auto !important;
+      flex-wrap: nowrap !important;
+      padding-bottom: 2px !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+    .history-strip .hist-pill {
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+    .devnet-bar {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 8px !important;
+      padding: 10px !important;
+    }
+    .devnet-actions {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+    }
+    .devnet-actions .chain-btn {
+      flex: 1 1 calc(50% - 3px) !important;
+      min-height: 38px !important;
+      font-size: 11px !important;
+      padding: 6px 8px !important;
+    }
+
+    .arena-card {
+      padding: 12px !important;
+      border-radius: 16px !important;
+      gap: 10px !important;
+    }
+    .arena-head {
+      flex-wrap: wrap !important;
+      gap: 8px !important;
+      align-items: flex-start !important;
+    }
+    .arena-title {
+      font-size: 17px !important;
+    }
+    .live-stakes {
+      font-size: 10.5px !important;
+      line-height: 1.3 !important;
+    }
+    .twist-pill {
+      padding: 6px 10px !important;
+      font-size: 11px !important;
+      align-self: flex-start !important;
+    }
+
+    /* Chart + Overlay on mobile */
+    .chart-wrap {
+      height: 236px !important;
+      min-height: 224px !important;
+      border-radius: 12px !important;
+    }
+    .overlay-hero {
+      width: 124px !important;
+      max-width: 48% !important;
+    }
+    .overlay-title {
+      font-size: 18px !important;
+    }
+    .overlay-sub {
+      font-size: 10.5px !important;
+    }
+    .overlay-btns {
+      width: 100% !important;
+      max-width: 300px !important;
+      gap: 8px !important;
+    }
+    #startBtn, #fastDemoBtn {
+      flex: 1 1 auto !important;
+      min-height: 42px !important;
+      padding: 9px 12px !important;
+      font-size: 12px !important;
+      white-space: nowrap !important;
+    }
+
+    /* Action dock: Score full-width on top, 3 big thumb-friendly buttons below */
+    .action-dock {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .pnl-dock {
+      grid-column: 1 / -1 !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 10px 12px !important;
+    }
+    .trade-btn {
+      min-height: 54px !important;
+      padding: 10px 6px !important;
+      font-size: 13px !important;
+      flex-direction: column !important;
+      gap: 3px !important;
+      justify-content: center !important;
+      align-items: center !important;
+    }
+    .trade-btn .key {
+      display: none !important;
+    }
+
+    .players-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .chat-input {
+      font-size: 16px !important; /* prevents iOS auto-zoom on focus */
+      min-height: 42px !important;
+    }
+    .send-btn {
+      min-width: 42px !important;
+      min-height: 42px !important;
+    }
+    .modal {
+      width: calc(100vw - 24px) !important;
+      max-width: 440px !important;
+      max-height: 85vh !important;
+      overflow-y: auto !important;
+      padding: 16px !important;
+    }
+    .foot {
+      font-size: 10px !important;
+      line-height: 1.4 !important;
+      padding: 10px 12px calc(14px + env(safe-area-inset-bottom)) !important;
+      word-break: break-word !important;
+      text-align: center !important;
+    }
+    .foot code {
+      font-size: 9.5px !important;
+      word-break: break-all !important;
+    }
+  }
+
+  /* Extra-narrow phones (<= 380px) */
+  @media (max-width: 380px) {
+    .players-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .trade-btn {
+      font-size: 12px !important;
+      min-height: 50px !important;
+    }
+  }
+</style>
 </head>
 <body>
 <div class="shell">
