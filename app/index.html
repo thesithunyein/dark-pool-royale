@@ -3594,7 +3594,8 @@
         </div>
         <button class="chain-pill" id="openChainModalBtn" type="button"><span class="feed-dot" id="chainDot"></span>Devnet</button>
         <button class="wallet-btn" id="walletBtn" type="button">Connect</button>
-        <button class="gold-btn" id="topStartBtn" type="button">Play</button>
+        <a class="nav-pill" href="./duel.html">Live Duel</a>
+        <button class="gold-btn" id="topStartBtn" type="button">Practice</button>
         <button class="sfx-btn" id="soundToggle" type="button">SFX ON</button>
         <div class="avatar" style="background:linear-gradient(135deg,#2b220c,#15171b);border-color:rgba(245,179,36,0.55);" title="Your profile">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -4237,8 +4238,7 @@ Example result: CrossReadDenied (error 6013)`;
 (() => {
   const PROGRAM_ID_STR = "3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8";
   const DEVNET_RPC = "https://api.devnet.solana.com";
-  const PYTH_SOL_FEED = "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d";
-  const HERMES_URL = `https://hermes.pyth.network/v2/updates/price/latest?ids[]=${PYTH_SOL_FEED}`;
+  const priceFeed = import("./duel-client.mjs");
   const SYSTEM_PROGRAM_STR = "11111111111111111111111111111111";
 
   const state = (window.__dprState = {
@@ -4557,21 +4557,14 @@ Example result: CrossReadDenied (error 6013)`;
 
   async function pollPyth() {
     try {
-      const res = await fetch(HERMES_URL, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const json = await res.json();
-      const entry = json?.parsed?.[0]?.price;
-      if (!entry) throw new Error("No price payload");
-      const price = Number(entry.price) * Math.pow(10, Number(entry.expo));
-      if (!Number.isFinite(price) || price <= 0) throw new Error("Bad price");
+      const { getPrice } = await priceFeed;
+      const { price } = await getPrice();
       state.pythPrice = price;
       state.pythLive = true;
       const dot = $("feedDot");
       if (dot) dot.classList.add("live");
       const pill = $("priceFeedPill");
-      if (pill) pill.innerHTML = `<span class="feed-dot live" id="feedDot"></span>Pyth live`;
-      const disp = $("priceDisplay");
-      if (disp) disp.textContent = "$" + price.toFixed(2);
+      if (pill) pill.innerHTML = `<span class="feed-dot live" id="feedDot"></span>Pyth $${price.toFixed(2)} · practice chart`;
       updateButtons();
     } catch {
       state.pythLive = false;
@@ -4588,7 +4581,7 @@ Example result: CrossReadDenied (error 6013)`;
   $("btnSyncPrice")?.addEventListener("click", pushPythPrice);
 
   pollPyth();
-  setInterval(pollPyth, 2000);
+  setInterval(pollPyth, 3000);
 })();
 </script>
 

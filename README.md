@@ -27,6 +27,8 @@
 
 ## The Problem
 
+**[Play the two-wallet devnet duel](https://dark-pool-royale.vercel.app/duel.html).** Host a room and share the link with a friend. Each wallet deposits 0.001 devnet SOL, seals a position in each 30-second leg, and reveals both positions after the close. MagicBlock VRF selects the scoring rule for the second leg. Connect the winning wallet to claim the 0.002 devnet SOL pot.
+
 1. **Copy-trading ruins PvP trading games:** On standard public chains, every rival's position is visible live—players just mirror the leader.
 2. **Slow finality kills arcade pacing:** Players won't wait for repeated wallet popups just to flip `UP` / `WAIT` / `DOWN` in a 60-second round.
 3. **Predictable rules lose tension:** Static trading games let early leaders coast safely to the end.
@@ -49,7 +51,8 @@
 | Check | Link / Location |
 | :--- | :--- |
 | **Live Devnet Program** | [`3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8`](https://explorer.solana.com/address/3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8?cluster=devnet) |
-| **Latest Deploy Tx** | [Devnet program upgrade](https://explorer.solana.com/tx/5NJu1DC12ud1y2UwyokEdWpe5zMZSMQRnJRUYaoMrMusTakcB4BgKsnQ9pR64qSnJ4sRyqKAEKrWpvBptJWWsyWK?cluster=devnet) |
+| **Latest Deploy Tx** | [Two-wallet duel program upgrade](https://explorer.solana.com/tx/2rMzPPCXXRaxoGjRKZ3FxKV9f6FFEsM9FmAAhhaR6Q78xkXHUX9Y3k761Loqw3Rfqsxr9mmFt4VRZ7u7VmwRW4bY?cluster=devnet) |
+| **Completed Two-Wallet Duel** | [Open match results](https://dark-pool-royale.vercel.app/duel.html?room=FkUpxS86kmfUTxm5bmxGKZvD7k3AtiX5VQP17nu5GP1u) · [VRF callback](https://explorer.solana.com/tx/4NMLq5ZNZfSwhXFb4QvPBMRqEPJfbKCAQRyNQ3a9HgzLUgzbbSdPnNDdmwyBnqkFoux31yHH2r3bjva666VGxXEG?cluster=devnet) · [Settlement](https://explorer.solana.com/tx/4WPQzX8ZesZw62MFEhyuBqAyDpnE19yj6pNgoa2z66wPdojaGpfRo8Au7qeFxJGPPmCBKYMRdS9wGg88qxrSkjLd?cluster=devnet) · [0.002 SOL payout](https://explorer.solana.com/tx/3aEWhVwtnQH9yGfSTECPRtUDJveZVdmnVmPSkHEhn7uY2E5ZxqbEJt6d49REg9vhwGeRuhxtX9HxXp1cTaKTndfv?cluster=devnet) |
 | **VRF Integration Proof** | [Verified callback that applied Reverse Scoring](https://explorer.solana.com/tx/3H5Zr2Mvd2ubgAKybdKEpCNXU1UF6K6L9nMWVhNnXvw1UphczBVnvXBirP6Z6iPhQXtbbFYdodm8nHiENG2hKXRk?cluster=devnet) · [Randomness request](https://explorer.solana.com/tx/2prYxtwMh3KwiQfCekCjmZDi6v9Mc1rkgfn5MekXqSYGSgLSMHc7Rts2uPaNCEBUavrdUjjA4qB5wzq1gEwi8k9C?cluster=devnet) |
 | **Live VRF Demo** | Click **Play with live VRF (Devnet)**, approve setup, then request the twist at the 30-second pause. Open the verified callback link shown above the arena. |
 | **Wallet-free Practice** | Click **Fast Practice (20s)** for a simulated round. The **Hidden check (simulated)** tab shows an example privacy result. |
@@ -135,11 +138,14 @@ sequenceDiagram
 | Layer | Status | Details |
 | :--- | :--- | :--- |
 | **Solana Anchor Program** | **Live on Devnet** | All 15 instructions deployed (`3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8`). |
-| **Pyth `SOL/USD` Feed** | **Live in Browser** | Streams real prices from `hermes.pyth.network`. |
+| **Pyth `SOL/USD` Feed** | **Live in Browser** | Reads MagicBlock’s public devnet Pyth Lazer feed. The duel scores from the opening, midpoint, and closing snapshots submitted by its host. |
+| **Two-Wallet Duel** | **Live on Devnet** | Stakes, sealed commitments, reveals, scores, and payouts are on Solana. MagicBlock VRF selects the mid-round twist. |
 | **Wallet Connect** | **Live in Browser** | Phantom, Solflare, and Backpack support with Explorer links. |
 | **Browser Gameplay Loop** | **Practice + Live VRF** | Practice uses local bots, prices, scoring, and payouts. Live VRF opens a zero-buy-in devnet room and applies the MagicBlock callback's twist to the practice arena. |
 
 ### Run the live VRF demo
+
+For a multiplayer recording, use **Live Duel**. Open the invite in a second browser profile with a different funded devnet wallet, and keep each player in the same profile through reveal. The results panel links to the callback, settlement, and claimed payout. The duel expires into refunds when the host stops advancing it or VRF times out. After a completed round, a missed reveal forfeits to the player who revealed. If the scores tie or neither player reveals in time, both stakes are refundable.
 
 1. Open the arena in a browser with a Solana wallet and devnet SOL for account rent and transaction fees.
 2. Select **Play with live VRF (Devnet)**. Approve the setup transaction, which starts a room with your wallet and a temporary guest.

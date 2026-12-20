@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121019">
+  <title>Live Duel · Dark Pool Royale</title>
+  <link rel="stylesheet" href="./duel.css">
+  <script src="https://unpkg.com/@solana/web3.js@1.95.8/lib/index.iife.min.js" defer></script>
+  <script type="module" src="./duel.mjs"></script>
+</head>
+<body>
+  <header class="header"><a href="./" class="brand">DARK POOL<span> ROYALE</span></a><div class="actions"><a href="./duel.html" id="newDuel" hidden>New duel</a><button id="wallet" type="button">Connect wallet</button></div></header>
+  <main>
+    <section class="intro"><p class="eyebrow">SOLANA DEVNET</p><h1>Blind Trading Duel</h1><p>Two wallets. Two 30-second legs. One MagicBlock twist.</p></section>
+    <div class="arena">
+      <section class="panel match" aria-labelledby="phase">
+        <div class="match-head"><div><h2 id="phase">Duel lobby</h2><p id="phaseDetail">Create a room and share the invite.</p></div><strong id="timer" class="timer" aria-label="Time remaining">—</strong></div>
+        <div class="players" id="players"></div>
+        <div id="twist" class="twist" hidden><strong id="twistName"></strong><span id="twistRule"></span></div>
+        <div class="actions" id="actions"></div>
+        <p id="status" role="status" aria-live="polite"></p>
+        <p id="invite" hidden><label for="inviteLink">Invite link</label><input id="inviteLink" type="url" readonly></p>
+      </section>
+      <section class="panel chart" aria-label="SOL price and checkpoints">
+        <div class="chart-head"><div><span>SOL / USD</span><strong id="price">—</strong></div><span id="feed" class="feed">Connecting to Pyth</span></div>
+        <canvas id="chart" aria-label="SOL USD price from MagicBlock’s Pyth Lazer feed"></canvas>
+        <dl class="checkpoints"><div><dt>Open</dt><dd id="openPrice">—</dd></div><div><dt>Midpoint</dt><dd id="midPrice">—</dd></div><div><dt>Close</dt><dd id="endPrice">—</dd></div></dl>
+      </section>
+    </div>
+    <section class="panel results" id="results" hidden aria-labelledby="resultTitle">
+      <h2 id="resultTitle">Duel results</h2><p id="summary"></p><div id="proofs" class="proofs"></div>
+    </section>
+    <footer><p>Each wallet locks 0.001 devnet SOL. The host pays room rent and posts Pyth price checkpoints. The program uses those posted prices for scoring.</p><p>Moves are sealed with onchain commitments and revealed after the close. Keep this browser profile to reveal your moves.</p></footer>
+  </main>
+</body>
+</html>
