@@ -29,7 +29,7 @@ button.secondary:hover:enabled { background: #fff; }
 .topbar-inner, main { width: min(1200px, calc(100% - 56px)); margin: auto; }
 .topbar-inner { min-height: 74px; display: flex; align-items: center; gap: 28px; }
 .brand { display: grid; place-items: center; flex: 0 0 auto; }
-.brand img { display: block; object-fit: contain; }
+.brand img { display: block; object-fit: cover; }
 .nav, .top-actions { display: flex; align-items: center; gap: 16px; }
 .nav a { text-decoration: none; display: inline-flex; align-items: center; min-height: 42px; padding: 0 10px; font-weight: 700; white-space: nowrap; }
 .nav a:hover, .nav a[aria-current] { text-decoration: underline 3px; text-decoration-color: #e8a72a; text-underline-offset: 7px; }
@@ -72,6 +72,7 @@ h2 { font: 800 1.8rem/1 var(--display); text-transform: uppercase; }
 .fighter-move { min-height: 52px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; padding: 6px 8px; font: 600 .66rem var(--mono); }
 .fighter-move strong { font: 800 1.25rem var(--display); white-space: nowrap; }
 .fighter[data-winner] { box-shadow: 0 3px var(--ink), inset 0 0 0 2px #fff7b9; }
+.fighter[data-winner] .fighter-name strong::after { content: "Winner"; display: inline-block; margin-left: 6px; vertical-align: .18em; padding: 2px 4px; border: 1px solid var(--ink); border-radius: 3px; background: #ffdd81; font: 700 .52rem var(--mono); }
 .market { color: #faf2df; background: #171b24; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 3px var(--ink); min-width: 0; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; }
 .market-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; padding: 11px 13px 1px; }
 .market-head span, .checkpoints dt { font: 500 .67rem var(--mono); color: #c6c5cb; }
@@ -89,6 +90,10 @@ h2 { font: 800 1.8rem/1 var(--display); text-transform: uppercase; }
 .twist span:last-child { font-size: .8rem; }
 .twist a { margin-left: auto; white-space: nowrap; font-size: .74rem; font-weight: 800; }
 .command { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; min-height: 74px; padding: 12px 15px 16px; border-top: 2px solid var(--ink); }
+.command:not(:has(.actions > *, .status:not([hidden]), .invite-entry:not([hidden]), .invite:not([hidden]))) { display: none; }
+@media (min-width: 621px) {
+  .arena[data-complete] .portrait, .arena[data-complete] #chart { height: clamp(130px, 13vw, 164px); }
+}
 .actions, .proofs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .actions:empty { display: none; }
 .connecting, .status { font-size: .84rem; color: var(--muted); }

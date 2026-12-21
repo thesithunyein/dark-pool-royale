@@ -207,6 +207,7 @@ function render() {
   $("wallet").disabled = busy;
 
   const stage = Math.min(duel?.phase ?? 0, 5);
+  $("arena").toggleAttribute("data-complete", duel?.phase === PHASE.SETTLED);
   [...$("steps").children].forEach((item, index) => {
     item.toggleAttribute("data-done", index < stage);
     if (index === stage) item.setAttribute("aria-current", "step");
@@ -298,10 +299,13 @@ async function refresh() {
     const prevPhase = duel?.phase;
     duel = await client.read(room);
     if (duel.phase !== prevPhase || (duel.claimed.some(Boolean) && !proofs.claim)) void refreshProofs();
-    if (duel.phase === PHASE.SETTLED) draw();
   }
   catch (error) { if (!duel) say(error.message); }
-  finally { refreshing = false; render(); }
+  finally {
+    refreshing = false;
+    render();
+    if (duel?.phase === PHASE.SETTLED) draw();
+  }
 }
 
 async function refreshProofs() {
