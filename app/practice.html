@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#15161b">
+  <meta name="theme-color" content="#111424">
   <title>Dark Pool Royale · Practice Arena</title>
-  <link rel="icon" type="image/png" href="./royale-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./dungeon-mark.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./duel.css">
   <link rel="stylesheet" href="./practice.css">
   <script src="https://unpkg.com/@solana/web3.js@1.95.8/lib/index.iife.min.js" defer></script>
@@ -17,24 +17,24 @@
 </head>
 <body>
   <header class="topbar"><div class="topbar-inner">
-    <a href="./duel.html" class="brand" aria-label="Dark Pool Royale arena"><img src="./dark-pool-royale-logo.webp" alt="Dark Pool Royale" width="176" height="40"></a>
-    <nav class="nav" aria-label="Game modes"><a href="./duel.html">Arena</a><a href="./practice.html" aria-current="page">Practice</a><a href="./duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws">Match replay</a></nav>
+    <a href="./duel.html" class="brand" aria-label="Dark Pool Royale arena"><img src="./dungeon-mark.svg" alt="" width="42" height="42"><span class="brand-name">Dark Pool<small>Royale</small></span></a>
+    <nav class="nav" aria-label="Game modes"><a href="./duel.html"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#arena"/></svg>Arena</a><a href="./practice.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#practice"/></svg>Practice</a><a href="./duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#replay"/></svg>Match replay</a></nav>
     <div class="top-actions">
-      <button id="soundToggle" class="icon-button" type="button" aria-label="Sound effects" aria-pressed="true" title="Sound effects"><span class="sound-icon" aria-hidden="true"></span></button>
-      <button id="openPracticeRules" class="icon-button" type="button" aria-label="How to practice" aria-haspopup="dialog" title="How to practice"><span class="help-icon" aria-hidden="true">?</span></button>
+      <button id="soundToggle" class="icon-button" type="button" aria-label="Sound effects" aria-pressed="true" title="Sound effects"><svg class="ic sound-icon" aria-hidden="true"><use href="./dungeon-icons.svg#sound"/></svg><svg class="ic muted-icon" aria-hidden="true"><use href="./dungeon-icons.svg#muted"/></svg></button>
+      <button id="openPracticeRules" class="icon-button" type="button" aria-label="How to practice" aria-haspopup="dialog" title="How to practice"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#help"/></svg></button>
     </div>
   </div></header>
 
   <main>
     <section class="intro" aria-labelledby="title">
       <div><h1 id="title">Practice <em>Arena</em></h1><p>Train against three bots. Call the move, then adapt when the rule changes.</p></div>
-      <dl class="match-metrics"><div><dt>Opponents</dt><dd>3 <small>Bots</small></dd></div><div><dt>Buy-in</dt><dd>0 <small>SOL</small></dd></div></dl>
+      <dl class="match-metrics"><div><dt><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#arena"/></svg>Opponents</dt><dd>3 <small>Bots</small></dd></div><div><dt><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#coin"/></svg>Buy-in</dt><dd>0 <small>SOL</small></dd></div></dl>
     </section>
 
     <section class="arena training-arena" id="arenaCard" aria-labelledby="gameNum">
       <div class="arena-top">
         <div class="arena-phase"><h2 id="gameNum">Solo practice</h2><p id="practicePhase">Choose a round length to start.</p></div>
-        <div class="training-twist" id="twistPill"><span aria-hidden="true">↯</span><div><strong id="twistLabel">Midpoint twist</strong><span id="twistDetail">Scoring can change mid-round.</span></div></div>
+        <div class="training-twist" id="twistPill"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#twist"/></svg><div><strong id="twistLabel">Midpoint twist</strong><span id="twistDetail">Scoring can change mid-round.</span></div></div>
         <div class="clock" id="trainingClock"><span>Time left</span><strong id="sbTimer">1:00</strong><progress id="trainingProgress" max="60" value="60" aria-hidden="true"></progress></div>
       </div>
 
@@ -63,10 +63,10 @@
 
         <aside class="training-side" aria-label="Practice players and activity">
           <div class="training-players">
-            <article class="trainer trainer-you" id="card-you"><img src="./avatars/you.jpg" alt="" width="42" height="42"><div><strong>You</strong><span class="practice-move">WAIT</span></div><span class="practice-score">0 bps</span></article>
-            <article class="trainer" id="card-r1"><img src="./avatars/r1.jpg" alt="" width="42" height="42"><div><strong>0xKuro</strong><span class="practice-move">Ready</span></div><span class="practice-score">—</span></article>
-            <article class="trainer" id="card-r2"><img src="./avatars/r2.jpg" alt="" width="42" height="42"><div><strong>Sable</strong><span class="practice-move">Ready</span></div><span class="practice-score">—</span></article>
-            <article class="trainer" id="card-r3"><img src="./avatars/r3.jpg" alt="" width="42" height="42"><div><strong>Delta9</strong><span class="practice-move">Ready</span></div><span class="practice-score">—</span></article>
+            <article class="trainer trainer-you" id="card-you"><img src="./avatars/knight.svg" alt="" width="42" height="42"><div><strong>You</strong><span class="practice-move">WAIT</span></div><span class="practice-score">0 bps</span></article>
+            <article class="trainer" id="card-r1"><img src="./avatars/ranger.svg" alt="" width="42" height="42"><div><strong>0xKuro</strong><span class="practice-move">Ready</span></div><span class="practice-score">—</span></article>
+            <article class="trainer" id="card-r2"><img src="./avatars/mage.svg" alt="" width="42" height="42"><div><strong>Sable</strong><span class="practice-move">Ready</span></div><span class="practice-score">—</span></article>
+            <article class="trainer" id="card-r3"><img src="./avatars/golem.svg" alt="" width="42" height="42"><div><strong>Delta9</strong><span class="practice-move">Ready</span></div><span class="practice-score">—</span></article>
           </div>
           <div class="training-feed"><h3>Round activity</h3><div id="feedBox"></div></div>
         </aside>
@@ -77,13 +77,13 @@
   </main>
 
   <dialog class="game-dialog" id="practiceRules" aria-labelledby="practiceRulesTitle">
-    <header><h2 id="practiceRulesTitle">How to practice</h2><form method="dialog"><button class="icon-button close-button" type="submit" aria-label="Close practice rules" autofocus>×</button></form></header>
+    <header><h2 id="practiceRulesTitle">How to practice</h2><form method="dialog"><button class="icon-button close-button" type="submit" aria-label="Close practice rules" autofocus><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#close"/></svg></button></form></header>
     <ol class="rules-list"><li><strong>Choose a round</strong><span>Play for 20 or 60 seconds. You can play either without connecting a wallet.</span></li><li><strong>Call the move</strong><span>Take an UP or DOWN position, or WAIT to stay flat. Use L, F, or S on your keyboard.</span></li><li><strong>React halfway through</strong><span>A twist changes how the round scores. Bot moves are visible after the round.</span></li></ol>
     <aside class="rules-fees"><strong>Live twist</strong><p>A Solana wallet with devnet SOL is required for transaction fees and room rent. The market and opponents are still simulated.</p></aside>
   </dialog>
 
   <dialog class="game-dialog" id="chainModal" aria-labelledby="chainModalTitle">
-    <header><h2 id="chainModalTitle">Devnet tools</h2><form method="dialog"><button class="icon-button close-button" type="submit" aria-label="Close devnet tools" autofocus>×</button></form></header>
+    <header><h2 id="chainModalTitle">Devnet tools</h2><form method="dialog"><button class="icon-button close-button" type="submit" aria-label="Close devnet tools" autofocus><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#close"/></svg></button></form></header>
     <p id="chainStatus" role="status">Connect a wallet to send devnet transactions.</p>
     <p id="priceFeedPill">Waiting for Pyth</p>
     <div class="actions training-tool-actions"><button id="walletBtn" type="button">Connect wallet</button><button class="secondary" id="btnCreateRoom" type="button" disabled>Create room</button><button class="secondary" id="btnJoinRoom" type="button" disabled>Join room</button><button class="secondary" id="btnStartChain" type="button" disabled>Start onchain</button><button class="secondary" id="btnSyncPrice" type="button" disabled>Push Pyth price</button></div>

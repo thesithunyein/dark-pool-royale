@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#15161b">
+  <meta name="theme-color" content="#111424">
   <meta name="description" content="A two-wallet Solana devnet trading duel with sealed moves and a MagicBlock VRF twist.">
   <title>Dark Pool Royale · Live Arena</title>
-  <link rel="icon" type="image/png" href="./royale-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./dungeon-mark.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./duel.css">
   <script src="https://unpkg.com/@solana/web3.js@1.95.8/lib/index.iife.min.js" defer></script>
   <script type="module" src="./duel.mjs"></script>
@@ -17,16 +17,16 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="./duel.html" class="brand" aria-label="Dark Pool Royale arena"><img src="./dark-pool-royale-logo.webp" alt="Dark Pool Royale" width="176" height="40"></a>
+      <a href="./duel.html" class="brand" aria-label="Dark Pool Royale arena"><img src="./dungeon-mark.svg" alt="" width="42" height="42"><span class="brand-name">Dark Pool<small>Royale</small></span></a>
       <nav class="nav" aria-label="Game modes">
-        <a class="nav-current" href="./duel.html" aria-current="page">Arena</a>
-        <a href="./practice.html">Practice</a>
-        <a id="replayNav" href="./duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws">Match replay</a>
+        <a class="nav-current" href="./duel.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#arena"/></svg>Arena</a>
+        <a href="./practice.html"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#practice"/></svg>Practice</a>
+        <a id="replayNav" href="./duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#replay"/></svg>Match replay</a>
       </nav>
       <div class="top-actions">
         <span class="network"><i></i> Solana Devnet</span>
         <button id="wallet" class="wallet" type="button">Connect wallet</button>
-        <button id="openRules" class="icon-button" type="button" aria-label="How to play" aria-haspopup="dialog" title="How to play"><span class="help-icon" aria-hidden="true">?</span></button>
+        <button id="openRules" class="icon-button" type="button" aria-label="How to play" aria-haspopup="dialog" title="How to play"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#help"/></svg></button>
       </div>
     </div>
   </header>
@@ -34,7 +34,7 @@
   <main>
     <section class="intro" aria-labelledby="title">
       <div><h1 id="title">Blind Trading <em>Duel</em></h1><p>Pick UP, WAIT, or DOWN. MagicBlock changes the scoring rule halfway through.</p></div>
-      <dl class="match-metrics"><div><dt>Round time</dt><dd>2 × 30<small>s</small></dd></div><div><dt>Buy-in</dt><dd>0.001 <small>SOL</small></dd></div><div><dt>Winner’s pot</dt><dd>0.002 <small>SOL</small></dd></div></dl>
+      <dl class="match-metrics"><div><dt><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#hourglass"/></svg>Round time</dt><dd>2 × 30<small>s</small></dd></div><div><dt><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#coin"/></svg>Buy-in</dt><dd>0.001 <small>SOL</small></dd></div><div><dt><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#chest"/></svg>Winner’s pot</dt><dd>0.002 <small>SOL</small></dd></div></dl>
     </section>
 
     <section class="arena" id="arena" aria-labelledby="phase">
@@ -44,11 +44,11 @@
         <div class="clock" id="clock" hidden><span id="clockLabel">Time left</span><strong id="timer">—</strong><progress id="clockProgress" max="30" value="0" aria-hidden="true"></progress></div>
       </div>
 
-      <div class="twist" id="twist" hidden><span class="twist-icon" aria-hidden="true">↯</span><div><strong id="twistName"></strong><span id="twistRule"></span></div><a id="twistProof" target="_blank" rel="noopener" hidden>Verify twist ↗</a></div>
+      <div class="twist" id="twist" hidden><span class="twist-icon"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#twist"/></svg></span><div><strong id="twistName"></strong><span id="twistRule"></span></div><a id="twistProof" target="_blank" rel="noopener" hidden>Verify twist ↗</a></div>
 
       <div class="command">
         <div class="actions" id="actions"><span class="connecting">Loading arena…</span></div>
-        <button id="joinForm" class="icon-button" type="button" aria-label="Join with an invite" aria-haspopup="dialog" title="Join with an invite"><span class="link-icon" aria-hidden="true"></span></button>
+        <button id="joinForm" class="icon-button" type="button" aria-label="Join with an invite" aria-haspopup="dialog" title="Join with an invite"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#invite"/></svg></button>
         <p id="status" class="status" role="status" aria-live="polite" hidden></p>
         <div id="invite" class="invite" hidden><label for="inviteLink">Room invite</label><input id="inviteLink" type="url" readonly></div>
       </div>
@@ -56,7 +56,7 @@
       <div class="battle">
         <div class="fighter fighter-host" id="fighterHost">
           <div class="fighter-name"><strong>Host</strong><span id="hostOwner">Open seat</span></div>
-          <img class="portrait" src="./avatars/you.jpg" alt="" width="180" height="180">
+          <img class="portrait" src="./avatars/knight.svg" alt="" width="180" height="180">
           <div class="fighter-move"><span id="hostMove">Waiting for player</span><strong id="hostScore" hidden>—</strong></div>
         </div>
 
@@ -68,7 +68,7 @@
 
         <div class="fighter fighter-rival" id="fighterRival">
           <div class="fighter-name"><strong>Rival</strong><span id="rivalOwner">Open seat</span></div>
-          <img class="portrait" src="./avatars/r1.jpg" alt="" width="180" height="180">
+          <img class="portrait" src="./avatars/ranger.svg" alt="" width="180" height="180">
           <div class="fighter-move"><span id="rivalMove">Waiting for player</span><strong id="rivalScore" hidden>—</strong></div>
         </div>
       </div>
@@ -83,7 +83,7 @@
   </main>
 
   <dialog id="inviteDialog" class="game-dialog" aria-labelledby="inviteTitle">
-    <header><h2 id="inviteTitle">Join a duel</h2><form method="dialog"><button class="icon-button close-button" type="submit" aria-label="Close invite">×</button></form></header>
+    <header><h2 id="inviteTitle">Join a duel</h2><form method="dialog"><button class="icon-button close-button" type="submit" aria-label="Close invite"><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#close"/></svg></button></form></header>
     <p>Paste the invite you received from the host.</p>
     <form id="openInvite" class="invite-form">
       <label for="roomEntry">Invite link or room address</label>
@@ -94,7 +94,7 @@
   </dialog>
 
   <dialog id="rulesDialog" class="game-dialog" aria-labelledby="rulesTitle">
-    <header><h2 id="rulesTitle">How to play</h2><form method="dialog"><button class="icon-button close-button" type="submit" aria-label="Close rules" autofocus>×</button></form></header>
+    <header><h2 id="rulesTitle">How to play</h2><form method="dialog"><button class="icon-button close-button" type="submit" aria-label="Close rules" autofocus><svg class="ic" aria-hidden="true"><use href="./dungeon-icons.svg#close"/></svg></button></form></header>
     <ol class="rules-list">
       <li><strong>Join a duel</strong><span>Share a room invite. Each player puts up 0.001 devnet SOL.</span></li>
       <li><strong>Seal your move</strong><span>Pick UP, WAIT, or DOWN each leg. Your last confirmed move counts. Your opponent’s pick stays sealed until reveal.</span></li>

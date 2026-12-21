@@ -285,8 +285,8 @@
     const range = Math.max(0.5, maxP - minP);
     const left = 13, right = w - 60, top = 14, bottom = h - 13;
 
-    ctx.strokeStyle = "#393e49";
-    ctx.fillStyle = "#bfc4cc";
+    ctx.strokeStyle = "#303751";
+    ctx.fillStyle = "#bebcd2";
     ctx.lineWidth = 1;
     ctx.font = '10px "IBM Plex Mono", monospace';
     for (const position of [0, .33, .66, 1]) {
@@ -298,10 +298,10 @@
     const xOf = (i) => left + (i / (prices.length - 1)) * (right - left);
     const yOf = (p) => bottom - ((p - minP) / range) * (bottom - top);
 
-    // Soft golden gradient fill underneath line
+    // Tint beneath the price line
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "rgba(245, 179, 36, 0.24)");
-    grad.addColorStop(1, "rgba(245, 179, 36, 0.0)");
+    grad.addColorStop(0, "rgba(97, 232, 240, 0.24)");
+    grad.addColorStop(1, "rgba(97, 232, 240, 0.0)");
 
     ctx.beginPath();
     prices.forEach((p, i) => {
@@ -314,8 +314,8 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Golden price line
-    ctx.strokeStyle = "#f5b324";
+    // Price line
+    ctx.strokeStyle = "#78eced";
     ctx.lineWidth = 2.2;
     ctx.lineJoin = "round";
     ctx.beginPath();
@@ -338,9 +338,9 @@
     // Glowing endpoint dot
     const lx = xOf(prices.length - 1);
     const ly = yOf(prices[prices.length - 1]);
-    ctx.fillStyle = "rgba(245,179,36,0.28)";
+    ctx.fillStyle = "rgba(97,232,240,0.28)";
     ctx.beginPath(); ctx.arc(lx, ly, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#ffcf5a";
+    ctx.fillStyle = "#b4f8f1";
     ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, Math.PI * 2); ctx.fill();
   }
 

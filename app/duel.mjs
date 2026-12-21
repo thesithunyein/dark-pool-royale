@@ -393,8 +393,8 @@ function draw() {
   const left = 14, right = width - 61, top = 14, bottom = height - 12;
   const min = sample.length ? Math.min(...sample) - .012 : 0;
   const max = sample.length ? Math.max(...sample) + .012 : 1;
-  ctx.strokeStyle = "#393e49";
-  ctx.fillStyle = "#bfc4cc";
+  ctx.strokeStyle = "#303751";
+  ctx.fillStyle = "#bebcd2";
   ctx.font = '10px "IBM Plex Mono", monospace';
   for (const position of [0, .33, .66, 1]) {
     const y = top + position * (bottom - top);
@@ -409,8 +409,8 @@ function draw() {
   const [lastX, lastY] = points.at(-1);
   if (points.length > 1) {
     const fill = ctx.createLinearGradient(0, top, 0, bottom);
-    fill.addColorStop(0, "#ffc43959");
-    fill.addColorStop(1, "#ffc43905");
+    fill.addColorStop(0, "#61e8f047");
+    fill.addColorStop(1, "#61e8f005");
     ctx.beginPath();
     for (const [x, y] of points) ctx.lineTo(x, y);
     ctx.lineTo(lastX, bottom); ctx.lineTo(left, bottom); ctx.closePath();
@@ -419,13 +419,13 @@ function draw() {
   }
   ctx.beginPath();
   for (const [x, y] of points) ctx.lineTo(x, y);
-  ctx.strokeStyle = "#ffd164";
+  ctx.strokeStyle = "#78eced";
   ctx.lineWidth = 2.5;
   ctx.lineJoin = "round";
   ctx.stroke();
   for (const [x, y] of replay ? points : [[lastX, lastY]]) {
     ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI);
-    ctx.fillStyle = "#ffd164";
+    ctx.fillStyle = "#78eced";
     ctx.fill();
   }
 }
