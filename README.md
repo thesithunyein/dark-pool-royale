@@ -12,6 +12,16 @@
   <a href="https://dark-pool-royale.vercel.app/duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws">Watch the verified replay</a>
 </p>
 
+## Screenshots
+
+### Duel arena
+
+[![Pixel-dungeon duel arena showing the settled match, SOL/USD checkpoints, and transaction proofs](./docs/screenshots/arena.jpg)](https://dark-pool-royale.vercel.app/duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws)
+
+### Practice arena
+
+[![Pixel-dungeon practice arena showing the simulated chart, three bot opponents, and round controls](./docs/screenshots/practice.jpg)](https://dark-pool-royale.vercel.app/practice.html)
+
 ## Play a duel
 
 1. Connect a wallet with devnet SOL, create a room, and share the invite. Your opponent can open the link directly or paste it using the chain-link icon. Each player deposits **0.001 devnet SOL**. The host also pays room rent, and both wallets pay transaction fees.
