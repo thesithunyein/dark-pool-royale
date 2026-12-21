@@ -1,0 +1,61 @@
+.training-arena .arena-top { flex-wrap: wrap; }
+.training-twist { display: flex; align-items: center; gap: 8px; border: 1px solid #dbcfb6; border-radius: 7px; background: #f7efde; padding: 5px 8px; }
+.training-twist.active { border-color: #be892a; background: #ffe3a0; }
+.training-twist > span { font: 900 1.55rem/1 var(--display); }
+.training-twist strong, .training-twist div span { display: block; }
+.training-twist strong { font: 800 1.15rem/1 var(--display); text-transform: uppercase; }
+.training-twist div span { color: var(--muted); font-size: .71rem; margin-top: 3px; }
+.training-launch, .training-vrf { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 10px 15px 13px; border-bottom: 1px solid #c7bda8; }
+.training-launch strong { font: 800 1.3rem/1 var(--display); text-transform: uppercase; }
+.training-launch p, .training-vrf p { color: var(--muted); font-size: .79rem; margin-top: 2px; }
+.training-vrf { background: #fff0c9; }
+.training-vrf a { font-weight: 750; }
+.training-court { padding: 13px; display: grid; grid-template-columns: minmax(0, 3fr) minmax(225px, 1fr); gap: 12px; background: #e9e2d1; }
+.training-stage, .training-side { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.training-chart { height: clamp(183px, 21vw, 276px); }
+.training-chart canvas { display: block; width: 100%; height: 100%; }
+.training-stage .market { grid-template-rows: auto 1fr; }
+.training-controls { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 9px; border: 1px solid #bfb5a2; border-radius: 8px; background: var(--card); }
+.training-score { min-width: 102px; display: grid; grid-template-columns: auto auto; gap: 2px 6px; align-items: baseline; }
+.training-score strong { font: 800 1.65rem/.95 var(--display); }
+.training-score small, .training-score > span { color: var(--muted); font: 600 .59rem var(--mono); }
+.training-score small:first-child { grid-column: 1 / -1; }
+.training-score small:last-child { grid-column: 1 / -1; }
+.training-moves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.training-moves .move-button { min-width: 0; width: 100%; }
+.training-moves .move-button:disabled { cursor: default; }
+.training-players { display: grid; gap: 5px; }
+.trainer { min-width: 0; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 5px 6px; background: var(--card); border: 1px solid #b8ae9a; border-radius: 6px; }
+.trainer-you { border-color: #506794; background: #d3e1ff; }
+.trainer[data-out] { background: #f6e1d8; }
+.trainer img { width: 36px; height: 36px; border-radius: 4px; object-fit: cover; }
+.trainer strong { display: block; font: 800 1.12rem/.95 var(--display); }
+.trainer span { display: block; font: 600 .63rem var(--mono); color: var(--muted); }
+.trainer[data-sealed] .practice-move { color: #6a4b1c; }
+.training-feed { border: 1px solid #b8ae9a; border-radius: 8px; background: var(--card); overflow: hidden; }
+.training-feed h3 { font: 800 1.1rem var(--display); text-transform: uppercase; margin: 0; padding: 5px 8px; border-bottom: 1px solid #d8cfbd; }
+#feedBox { max-height: 91px; overflow-y: auto; overflow-wrap: anywhere; }
+.feed-item { padding: 4px 8px; border-bottom: 1px solid #eee5d6; }
+.feed-head { display: flex; justify-content: space-between; gap: 5px; font: 600 .58rem var(--mono); color: var(--muted); }
+.feed-body { font-size: .72rem; }
+.training-footer { align-items: center; justify-content: space-between; }
+.training-footer .secondary { min-height: 36px; padding: 3px 8px; box-shadow: 0 2px var(--ink); }
+.training-tool-actions { margin-top: 12px; }
+.sound-icon { display: inline-block; width: 18px; height: 16px; background: currentColor; clip-path: polygon(0 32%, 27% 32%, 60% 4%, 60% 96%, 27% 68%, 0 68%, 0 32%, 74% 32%, 74% 68%, 87% 76%, 97% 50%, 87% 24%, 74% 32%); }
+#soundToggle[aria-pressed="false"] .sound-icon { clip-path: polygon(0 32%, 27% 32%, 60% 4%, 60% 96%, 27% 68%, 0 68%, 0 32%, 72% 31%, 83% 43%, 94% 31%, 100% 37%, 89% 50%, 100% 63%, 94% 69%, 83% 57%, 72% 69%, 67% 63%, 78% 50%, 67% 37%, 72% 31%); opacity: .72; }
+@media (max-width: 740px) {
+  .training-court { grid-template-columns: 1fr; gap: 8px; padding: 8px; }
+  .training-players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .training-stage, .training-side { gap: 8px; }
+  .training-chart { height: 170px; }
+}
+@media (max-width: 480px) {
+  .training-launch, .training-vrf { padding: 7px 8px 10px; }
+  .training-launch .actions { gap: 7px; }
+  .training-launch .actions button { font-size: .78rem; padding-inline: 7px; }
+  .training-controls { grid-template-columns: 1fr; gap: 5px; padding: 5px; }
+  .training-score { display: flex; flex-wrap: wrap; align-items: baseline; }
+  .training-score small:last-child { margin-left: auto; }
+  .training-twist { gap: 4px; padding: 4px; }
+  .training-twist div span { font-size: .62rem; }
+}
