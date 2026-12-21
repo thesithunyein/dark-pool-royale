@@ -44,10 +44,26 @@ body[data-open-lobby] .wallet { display: none; }
 .icon-button:hover:enabled { background: #ffe8b0; border-color: var(--ink); }
 .icon-button:active:enabled { transform: translateY(1px); box-shadow: none; }
 .help-icon { width: 19px; height: 19px; border: 1.6px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 800 13px/1 Inter, sans-serif; }
-.link-icon { position: relative; display: block; width: 23px; height: 12px; transform: rotate(-42deg); }
-.link-icon::before, .link-icon::after { content: ""; position: absolute; top: 2px; width: 12px; height: 8px; border: 2px solid currentColor; border-radius: 6px; }
-.link-icon::before { left: 0; border-right-color: transparent; }
-.link-icon::after { right: 0; border-left-color: transparent; }
+.link-icon {
+  position: relative;
+  display: block;
+  width: 25px;
+  height: 12px;
+  transform: rotate(-42deg);
+  background: linear-gradient(currentColor, currentColor) center / 9px 2px no-repeat;
+}
+.link-icon::before, .link-icon::after {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  top: 1px;
+  width: 11px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+}
+.link-icon::before { left: 0; }
+.link-icon::after { right: 0; }
 .intro { display: flex; align-items: end; justify-content: space-between; gap: 22px; padding: 26px 0 21px; }
 h1, h2, p, dl, dd { margin: 0; }
 h1 { font: 900 clamp(2.6rem, 6vw, 4.85rem)/.92 var(--display); letter-spacing: -.015em; text-transform: uppercase; }
