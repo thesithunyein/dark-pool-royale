@@ -1,12 +1,16 @@
 <p align="center">
-  <a href="https://dark-pool-royale.vercel.app/"><img src="./app/dark-pool-royale-logo.webp" alt="Dark Pool Royale" width="350" /></a>
+  <a href="https://dark-pool-royale.vercel.app/"><img src="./app/dungeon-mark.svg" alt="Dark Pool Royale portal logo" width="96" height="96" /></a>
 </p>
 
-# Dark Pool Royale
+<h1 align="center">Dark Pool Royale</h1>
 
-A two-player trading arcade game on Solana devnet. Follow the SOL/USD chart, seal a direction, and adapt when MagicBlock VRF changes the scoring rule for the second leg.
+<p align="center">A pixel-dungeon trading arcade on Solana devnet. Read the SOL/USD chart, seal your pick, and adapt when MagicBlock changes the scoring rule.</p>
 
-[Play the arena](https://dark-pool-royale.vercel.app/) · [Practice solo](https://dark-pool-royale.vercel.app/practice.html) · [Watch a settled match](https://dark-pool-royale.vercel.app/duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws)
+<p align="center">
+  <a href="https://dark-pool-royale.vercel.app/"><strong>Enter the arena</strong></a> ·
+  <a href="https://dark-pool-royale.vercel.app/practice.html">Practice solo</a> ·
+  <a href="https://dark-pool-royale.vercel.app/duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws">Watch the verified replay</a>
+</p>
 
 ## Play a duel
 
@@ -15,11 +19,11 @@ A two-player trading arcade game on Solana devnet. Follow the SOL/USD chart, sea
 3. At midpoint, the host requests a MagicBlock twist once Pyth publishes an update at or after the leg ends. The program verifies that price, and the callback starts the second leg. The rule either doubles second-leg points, reverses them, or counts only the second leg.
 4. Once the host confirms the closing Pyth checkpoint, each player reveals from the same browser profile used to seal their moves. Finalize the match and claim the **0.002 devnet SOL** pot from the winning wallet. Ties return both stakes. If only one player reveals before the deadline, that player wins. If neither reveals or the duel expires before the reveal phase, refunds become available.
 
-The **?** icon opens the game rules and devnet costs in the arena.
+The **How to play** icon opens the rules and devnet costs. Use the **Join with an invite** icon if you already have a room link.
 
 ## Practice
 
-Play a **60-second round** or a **20-second quick round** against three bots with a simulated chart and no buy-in. **Practice with live twist** keeps the simulated game and uses a real MagicBlock callback for the midpoint. That option requires a wallet with devnet SOL for room rent and transaction fees.
+Play a **60-second round** or a **20-second quick round** against three bots with a simulated chart and no wallet required. **Practice with live twist** uses a real MagicBlock callback with a simulated market and opponents. That option requires devnet SOL for room rent and transaction fees.
 
 ## Verified match
 
@@ -43,7 +47,7 @@ Two fresh devnet wallets completed the featured duel. The program verified all t
 
 ## Run locally
 
-Serve the static frontend from the repository root, then open `http://localhost:3000`.
+Serve the static frontend from the repository root, then open [localhost:3000](http://localhost:3000).
 
 ```bash
 python -m http.server 3000 --directory app
@@ -54,6 +58,7 @@ python -m http.server 3000 --directory app
 | [`app/duel.html`](./app/duel.html) and [`app/duel.mjs`](./app/duel.mjs) | Live arena, invite rooms, and match results |
 | [`app/duel-client.mjs`](./app/duel-client.mjs) | Solana instructions, duel account decoding, and price feed |
 | [`app/practice.html`](./app/practice.html) and [`app/practice-game.js`](./app/practice-game.js) | Solo practice interface and simulation |
+| [`app/duel.css`](./app/duel.css), [`app/practice.css`](./app/practice.css), and [`app/dungeon-icons.svg`](./app/dungeon-icons.svg) | Shared dungeon styling, practice layout, and pixel icons |
 | [`programs/dark_pool_royale/src/duel.rs`](./programs/dark_pool_royale/src/duel.rs) | Rust/Anchor duel state, scoring, and escrow |
 
 [MIT License](./LICENSE) · [Security policy](./SECURITY.md) · [Code of conduct](./CODE_OF_CONDUCT.md)
