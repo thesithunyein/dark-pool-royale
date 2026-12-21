@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.png" alt="Dark Pool Royale" width="240" />
+  <img src="./app/dark-pool-royale-logo.webp" alt="Dark Pool Royale" width="350" />
 </p>
 
 <h1 align="center">Dark Pool Royale</h1>

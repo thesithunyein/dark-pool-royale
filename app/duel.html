@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#15161b">
   <meta name="description" content="A two-wallet Solana devnet trading duel with sealed moves and a MagicBlock VRF twist.">
   <title>Dark Pool Royale · Live Arena</title>
-  <link rel="icon" href="./favicon.png">
+  <link rel="icon" type="image/png" href="./royale-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -17,7 +17,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="./duel.html" class="brand" aria-label="Dark Pool Royale arena"><img src="./arena-wordmark.png" alt="Dark Pool Royale" width="86" height="62"></a>
+      <a href="./duel.html" class="brand" aria-label="Dark Pool Royale arena"><img src="./dark-pool-royale-logo.webp" alt="Dark Pool Royale" width="176" height="40"></a>
       <nav class="nav" aria-label="Game modes">
         <a class="nav-current" href="./duel.html" aria-current="page">Arena</a>
         <a href="./practice.html">Practice</a>
@@ -29,8 +29,8 @@
 
   <main>
     <section class="intro" aria-labelledby="title">
-      <div><h1 id="title">Blind Trading <em>Duel</em></h1><p>Seal your direction. Adapt when MagicBlock flips the rules.</p></div>
-      <dl class="match-metrics"><div><dt>Buy-in per player</dt><dd>0.001 <small>SOL</small></dd></div><div><dt>Winner’s pot</dt><dd>0.002 <small>SOL</small></dd></div></dl>
+      <div><h1 id="title">Blind Trading <em>Duel</em></h1><p>Pick UP, WAIT, or DOWN. MagicBlock changes the scoring rule halfway through.</p></div>
+      <dl class="match-metrics"><div><dt>Round time</dt><dd>2 × 30<small>s</small></dd></div><div><dt>Buy-in</dt><dd>0.001 <small>SOL</small></dd></div><div><dt>Winner’s pot</dt><dd>0.002 <small>SOL</small></dd></div></dl>
     </section>
 
     <section class="arena" id="arena" aria-labelledby="phase">
@@ -38,6 +38,13 @@
         <div class="arena-phase"><h2 id="phase">Open a duel</h2><p id="phaseDetail">Connect a devnet wallet to create a room.</p></div>
         <ol id="steps" class="steps" aria-label="Match progress"><li>Lobby</li><li>Leg 1</li><li>Twist</li><li>Leg 2</li><li>Reveal</li></ol>
         <div class="clock" id="clock" hidden><span id="clockLabel">Time left</span><strong id="timer">—</strong></div>
+      </div>
+
+      <div class="command">
+        <div class="actions" id="actions"><span class="connecting">Loading arena…</span></div>
+        <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+        <details class="invite-entry" id="joinForm"><summary>Join with invite</summary><form id="openInvite"><label for="roomEntry">Invite link or room address</label><div><input id="roomEntry" type="text" autocomplete="off" spellcheck="false" required placeholder="Paste an invite link"><button class="secondary" type="submit">Open room</button></div></form></details>
+        <div id="invite" class="invite" hidden><label for="inviteLink">Room invite</label><input id="inviteLink" type="url" readonly></div>
       </div>
 
       <div class="battle">
@@ -62,12 +69,6 @@
 
       <div class="twist" id="twist" hidden><span class="twist-icon" aria-hidden="true">↯</span><div><strong id="twistName"></strong><span id="twistRule"></span></div><a id="twistProof" target="_blank" rel="noopener" hidden>Verify VRF ↗</a></div>
 
-      <div class="command">
-        <div class="actions" id="actions"><span class="connecting">Loading arena…</span></div>
-        <p id="status" class="status" role="status" aria-live="polite" hidden></p>
-        <details class="invite-entry" id="joinForm"><summary>Have an invite?</summary><form id="openInvite"><label for="roomEntry">Invite link or room address</label><div><input id="roomEntry" type="text" autocomplete="off" spellcheck="false" required><button class="secondary" type="submit">Open room</button></div></form></details>
-        <div id="invite" class="invite" hidden><label for="inviteLink">Room invite</label><input id="inviteLink" type="url" readonly></div>
-      </div>
     </section>
 
     <section class="results" id="results" aria-labelledby="resultTitle" hidden>

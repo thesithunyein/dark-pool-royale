@@ -11,12 +11,19 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 const chart = $("chart");
 const history = [];
 const proofs = {};
+const featuredMatch = {
+  room: "FkUpxS86kmfUTxm5bmxGKZvD7k3AtiX5VQP17nu5GP1u",
+  vrf: "4NMLq5ZNZfSwhXFb4QvPBMRqEPJfbKCAQRyNQ3a9HgzLUgzbbSdPnNDdmwyBnqkFoux31yHH2r3bjva666VGxXEG",
+  settle: "4WPQzX8ZesZw62MFEhyuBqAyDpnE19yj6pNgoa2z66wPdojaGpfRo8Au7qeFxJGPPmCBKYMRdS9wGg88qxrSkjLd",
+  claim: "3aEWhVwtnQH9yGfSTECPRtUDJveZVdmnVmPSkHEhn7uY2E5ZxqbEJt6d49REg9vhwGeRuhxtX9HxXp1cTaKTndfv",
+};
 const names = ["Host", "Rival"];
 const moveKeys = ["F", "L", "S"];
 const emptySalt = Array(32).fill(0);
 let room, duel, wallet, provider, connection, client;
 let busy = false, refreshing = false, readingProofs = false, chainOffset = 0, renderedActions = "";
 let latestQuote = null;
+let roomError = false;
 
 function say(text, tone = "") {
   const status = $("status");
@@ -121,6 +128,7 @@ async function revealMoves(player) {
 function actionList(now, player) {
   const action = (id, label, run, done) => ({ id, label, run, done });
   const list = [];
+  if (room && roomError) return [action("retry", "Retry room", refresh, "Checking the room again.")];
   if (room && duel?.phase === PHASE.LOBBY) list.push(action("copy", "Copy invite", async () => {
     try { await navigator.clipboard.writeText($("inviteLink").value); }
     catch { $("inviteLink").focus(); $("inviteLink").select(); throw new Error("Invite selected. Copy it with your browser’s copy command."); }
@@ -179,6 +187,7 @@ function actionList(now, player) {
 }
 
 function phaseText(now) {
+  if (roomError) return ["Room unavailable", "Check the invite or start a new duel from the arena."];
   if (!duel) return [room ? "Loading duel" : "Open a duel", room ? "Fetching the room from Solana devnet…" : wallet ? "Create a room and share your invite with a friend." : "Connect a devnet wallet to create a room."];
   const { phase, deadline, players, revealed } = duel;
   switch (phase) {
@@ -197,6 +206,7 @@ function render() {
   const now = Math.floor(Date.now() / 1000) + chainOffset;
   const player = seat();
   const [phase, description] = phaseText(now);
+  document.body.toggleAttribute("data-open-lobby", !room && !wallet);
   $("phase").textContent = phase;
   $("phaseDetail").textContent = description;
   const remaining = duel && duel.phase < PHASE.SETTLED ? Math.max(0, duel.deadline - now) : null;
@@ -271,8 +281,8 @@ function render() {
     }));
   }
 
-  $("results").hidden = !room;
-  if (!room) return;
+  $("results").hidden = !room || !duel;
+  if (!room || !duel) return;
   $("summary").textContent = duel?.phase === PHASE.SETTLED ? winner >= 0 ? `${names[winner]} wins ${sol(duel.payouts[winner])}${duel.claimed[winner] ? " · Payment claimed" : ""}.` : "Split result · Both wallets can claim their stakes." :
     duel?.phase === PHASE.REFUNDED ? "Refunds opened on devnet." : "The callback and settlement links appear as the duel progresses.";
   const links = [["Duel account", addressLink(room)]];
@@ -298,9 +308,21 @@ async function refresh() {
   try {
     const prevPhase = duel?.phase;
     duel = await client.read(room);
+    roomError = false;
+    // The featured match has finalized proofs. Use live state before showing their saved links.
+    if (room.toBase58() === featuredMatch.room && duel.phase === PHASE.SETTLED && duel.twist === 2 && duel.claimed[0]) {
+      proofs.vrf = featuredMatch.vrf;
+      proofs.settle = featuredMatch.settle;
+      proofs.claim = featuredMatch.claim;
+    }
     if (duel.phase !== prevPhase || (duel.claimed.some(Boolean) && !proofs.claim)) void refreshProofs();
   }
-  catch (error) { if (!duel) say(error.message); }
+  catch (error) {
+    if (!duel) {
+      roomError = true;
+      say(error.message, "error");
+    }
+  }
   finally {
     refreshing = false;
     render();
