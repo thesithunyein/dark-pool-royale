@@ -312,9 +312,15 @@ async function refreshProofs() {
   if (!duel || readingProofs) return;
   readingProofs = true;
   try {
-    if (duel.twist && !proofs.vrf) proofs.vrf = await client.findProof(room, "vrf");
-    if (duel.phase >= PHASE.SETTLED && !proofs.settle) proofs.settle = await client.findProof(room, "settle");
-    if (duel.claimed.some(Boolean) && !proofs.claim) proofs.claim = await client.findProof(room, "claim");
+    // Publish proof links as they arrive so a slow RPC response cannot hide the links already verified.
+    const publishProof = async (kind, available) => {
+      if (!available || proofs[kind]) return;
+      proofs[kind] = await client.findProof(room, kind);
+      render();
+    };
+    await publishProof("claim", duel.claimed.some(Boolean));
+    await publishProof("settle", duel.phase >= PHASE.SETTLED);
+    await publishProof("vrf", !!duel.twist);
   } catch { /* A later poll can recover from an RPC timeout. */ }
   finally { readingProofs = false; render(); }
 }

@@ -73,6 +73,7 @@ export function createDuelClient(web3, connection) {
   const key = (pubkey, isWritable = false, isSigner = false) => ({ pubkey, isWritable, isSigner });
   const actorKeys = (actor, duel) => [key(actor, true, true), key(duel, true)];
   const system = key(SystemProgram.programId);
+  const proofTransactions = new Map();
 
   async function ix(name, keys, ...args) {
     return new TransactionInstruction({ programId, keys, data: bytes(await discriminator("global", name), ...args) });
@@ -129,7 +130,11 @@ export function createDuelClient(web3, connection) {
     const signatures = await connection.getSignaturesForAddress(duel, { limit: 24 }, "confirmed");
     for (const { signature, err } of signatures) {
       if (err) continue;
-      const tx = await connection.getParsedTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+      let tx = proofTransactions.get(signature);
+      if (!tx) {
+        tx = await connection.getParsedTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+        if (tx) proofTransactions.set(signature, tx);
+      }
       if (!tx?.meta || tx.meta.err || !tx.meta.logMessages?.includes(`Program log: Instruction: ${label}`)) continue;
       const outer = tx.transaction.message.instructions;
       if (kind === "vrf") {
