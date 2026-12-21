@@ -1,5 +1,5 @@
 import { DEVNET_RPC } from "./devnet-vrf.mjs";
-import { createDuelClient, getPrice, MOVES, PHASE, sameBytes, sealedMove, STAKE_SOL, TWISTS, TWIST_RULES } from "./duel-client.mjs";
+import { CHECKPOINT_MAX_AGE, createDuelClient, getPrice, MOVES, PHASE, sameBytes, sealedMove, STAKE_SOL, TWISTS, TWIST_RULES } from "./duel-client.mjs";
 
 if (!window.solanaWeb3 && document.readyState !== "complete") {
   await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
@@ -12,10 +12,15 @@ const chart = $("chart");
 const history = [];
 const proofs = {};
 const featuredMatch = {
-  room: "FkUpxS86kmfUTxm5bmxGKZvD7k3AtiX5VQP17nu5GP1u",
-  vrf: "4NMLq5ZNZfSwhXFb4QvPBMRqEPJfbKCAQRyNQ3a9HgzLUgzbbSdPnNDdmwyBnqkFoux31yHH2r3bjva666VGxXEG",
-  settle: "4WPQzX8ZesZw62MFEhyuBqAyDpnE19yj6pNgoa2z66wPdojaGpfRo8Au7qeFxJGPPmCBKYMRdS9wGg88qxrSkjLd",
-  claim: "3aEWhVwtnQH9yGfSTECPRtUDJveZVdmnVmPSkHEhn7uY2E5ZxqbEJt6d49REg9vhwGeRuhxtX9HxXp1cTaKTndfv",
+  room: "F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws",
+  proofs: {
+    open: "2A3UMyxtPhaf138EtxZczUJ1hMfoXdZCstTVEasrvN7JiyZLfMKuwsagZDVdJ86iyH11xBvVKQmZkk6vnq9L5qXg",
+    mid: "4cpGtdpB3qwQHaiWRkzQNmirRzxMDK6LN6qGEqMj5EnbJgJn4jKeFauGWBsnz5wM8mzAFHaW9g4Gfv5Ctf7dDWvD",
+    close: "2AAJGBa6tcWEc9Tdy4SMHYh7w5Sx6k4uyHoKsfqV6BugSyfMDZr6nawUqqwrDj8CnuqE1zrZtzapDcRukWW5J6W2",
+    vrf: "4SX5r3sZztgXJ5xUYdge45BtBBqEVV5r248iagiHg3zYVtHuTnxKkXeeWSxPzZotV5bnhSSohH8JfuEGfYXsZ5J1",
+    settle: "3fDMqg6Ww5ee2f93uvzwxbKUnZuPWW4MSdWhf1URbjiccNPbN3R7SvZH3f5LhTsANhWsUm8Wws5ai1xhc5WYfpX",
+    claim: "3e7Mkkd5o1iqAq7MJvkBrLwBTEg7kM7C7Hmc3NTmAC5wR33W4dfZX9CurHKYqJXZ9VUwTz9ZKi93CNXsK1utMfuL"
+  }
 };
 const names = ["Host", "Rival"];
 const moveKeys = ["F", "L", "S"];
@@ -24,6 +29,7 @@ const phaseSeconds = [300, 30, 120, 30, 120];
 let room, duel, wallet, provider, connection, client;
 let busy = false, refreshing = false, readingProofs = false, chainOffset = 0, renderedActions = "";
 let latestQuote = null;
+let checkpointQuote = null;
 let roomError = false;
 
 function say(text, tone = "") {
@@ -156,11 +162,10 @@ function actionList(now, player) {
   const actor = wallet, address = room;
   const rivalReady = !players[1].equals(web3.PublicKey.default);
   const send = (id, label, instruction, done) => list.push(action(id, label, async () => submit(await instruction()), done));
-  const withPrice = (method) => async () => client[method](actor, address, (await getPrice()).price);
 
   if (phase === PHASE.LOBBY && now < deadline) {
     if (player < 0 && !rivalReady) send("join", `Join · ${STAKE_SOL} SOL`, () => client.join(actor, address), "Joined. The host can now start.");
-    if (player === 0 && rivalReady) send("start", "Start duel", withPrice("start"), "First leg started. Seal your position.");
+    if (player === 0 && rivalReady && checkpointReady(now)) send("start", "Start duel", () => client.start(actor, address), "First leg started. Seal your position.");
     if (player === 0 && !rivalReady) send("cancel", "Cancel empty room", () => client.resolve(actor, address), "Room canceled. Claim your refund below.");
   }
   if (phase === PHASE.FIRST || phase === PHASE.SECOND) {
@@ -170,9 +175,9 @@ function actionList(now, player) {
         list.push({ ...action(`leg-${leg}-${index}`, MOVES[index], () => lockMove(leg, index), `${MOVES[index]} sealed on devnet.`), move: index, selected: myMove(leg, player)?.move === index });
       }
     }
-    if (player === 0 && now >= deadline && now < deadline + 120) {
-      if (leg === 0) send("vrf", "Request MagicBlock twist", withPrice("request"), "Request confirmed. Waiting for the oracle callback.");
-      else send("finish", "Post closing price", withPrice("finish"), "Closing price posted. Both wallets can now reveal.");
+    if (player === 0 && now >= deadline && now < deadline + 120 && checkpointReady(now, deadline)) {
+      if (leg === 0) send("vrf", "Request MagicBlock twist", () => client.request(actor, address), "Checkpoint verified. Waiting for the MagicBlock callback.");
+      else send("finish", "Verify closing price", () => client.finish(actor, address), "Closing price verified. Both wallets can now reveal.");
     }
   }
   if (phase === PHASE.REVEAL && player >= 0 && !revealed[player] && now < deadline) {
@@ -191,15 +196,19 @@ function actionList(now, player) {
   return list;
 }
 
+function checkpointReady(now, earliest = -Infinity) {
+  return checkpointQuote && checkpointQuote.time >= earliest && checkpointQuote.time >= now - CHECKPOINT_MAX_AGE && checkpointQuote.time <= now + 5;
+}
+
 function phaseText(now) {
   if (roomError) return ["Room unavailable", "Check the invite or start a new duel from the arena."];
   if (!duel) return [room ? "Loading duel" : "Open a duel", room ? "Fetching the room from Solana devnet…" : wallet ? "Create a room and share your invite with a friend." : "Connect a devnet wallet to create a room."];
   const { phase, deadline, players, revealed } = duel;
   switch (phase) {
-    case PHASE.LOBBY: return now >= deadline ? ["Lobby expired", "Open refunds to claim back any locked stake."] : ["Waiting room", players[1].equals(web3.PublicKey.default) ? "Share the invite to fill the rival seat." : "Both stakes are locked. The host can start."];
-    case PHASE.FIRST: return now < deadline ? ["First leg", "Lock in UP, WAIT, or DOWN before time runs out."] : ["Midpoint", "The host can lock the midpoint price and draw the twist."];
+    case PHASE.LOBBY: return now >= deadline ? ["Lobby expired", "Open refunds to claim back any locked stake."] : ["Waiting room", players[1].equals(web3.PublicKey.default) ? "Share the invite to fill the rival seat." : checkpointReady(now) ? "Both stakes are locked. The host can start." : "Waiting for a fresh opening price from Pyth."];
+    case PHASE.FIRST: return now < deadline ? ["First leg", "Lock in UP, WAIT, or DOWN before time runs out."] : ["Midpoint", checkpointReady(now, deadline) ? "The host can verify the midpoint price and draw the twist." : "Waiting for Pyth’s next verified checkpoint."];
     case PHASE.VRF: return ["Drawing the twist", "The second leg starts when MagicBlock confirms the rule."];
-    case PHASE.SECOND: return now < deadline ? ["Second leg", "Read the new rule and lock in your next move."] : ["Market closed", "The host can lock the closing price to open reveals."];
+    case PHASE.SECOND: return now < deadline ? ["Second leg", "Read the new rule and lock in your next move."] : ["Market closed", checkpointReady(now, deadline) ? "The host can verify the close to open reveals." : "Waiting for Pyth’s next verified checkpoint."];
     case PHASE.REVEAL: return ["Reveal", revealed.every(Boolean) ? "Both picks are public. Finalize the result to open claims." : "Reveal from the browser you used to seal your picks."];
     case PHASE.SETTLED: return ["Duel settled", "The final scores and payouts are recorded on Solana."];
     default: return ["Duel refunded", "The match expired. Joined wallets can claim back their stakes."];
@@ -295,6 +304,9 @@ function render() {
   $("summary").textContent = duel?.phase === PHASE.SETTLED ? winner >= 0 ? `${names[winner]} wins ${sol(duel.payouts[winner])}${duel.claimed[winner] ? " · Payment claimed" : ""}.` : "Split result · Both wallets can claim their stakes." :
     duel?.phase === PHASE.REFUNDED ? "Refunds opened on devnet." : "The callback and settlement links appear as the duel progresses.";
   const links = [["Duel account", addressLink(room)]];
+  if (proofs.open) links.push(["Pyth opening price", txLink(proofs.open)]);
+  if (proofs.mid) links.push(["Pyth midpoint price", txLink(proofs.mid)]);
+  if (proofs.close) links.push(["Pyth closing price", txLink(proofs.close)]);
   if (proofs.vrf) links.push(["Verified VRF callback", txLink(proofs.vrf)]);
   if (proofs.settle) links.push(["Settlement transaction", txLink(proofs.settle)]);
   if (proofs.claim) links.push(["Payment transaction", txLink(proofs.claim)]);
@@ -319,10 +331,8 @@ async function refresh() {
     duel = await client.read(room);
     roomError = false;
     // The featured match has finalized proofs. Use live state before showing their saved links.
-    if (room.toBase58() === featuredMatch.room && duel.phase === PHASE.SETTLED && duel.twist === 2 && duel.claimed[0]) {
-      proofs.vrf = featuredMatch.vrf;
-      proofs.settle = featuredMatch.settle;
-      proofs.claim = featuredMatch.claim;
+    if (room.toBase58() === featuredMatch.room && duel.phase === PHASE.SETTLED && duel.claimed.some(Boolean)) {
+      Object.assign(proofs, featuredMatch.proofs);
     }
     if (duel.phase !== prevPhase || (duel.claimed.some(Boolean) && !proofs.claim)) void refreshProofs();
   }
@@ -447,6 +457,13 @@ async function syncClock() {
   } catch { /* Keep the last known chain offset. */ }
 }
 
+async function syncCheckpoint() {
+  if (!room || !duel || duel.phase > PHASE.SECOND) return;
+  try { checkpointQuote = await client.checkpointQuote(); }
+  catch { checkpointQuote = null; }
+  render();
+}
+
 $("openRules").onclick = () => $("rulesDialog").showModal();
 $("joinForm").onclick = () => $("inviteDialog").showModal();
 $("roomEntry").oninput = () => {
@@ -488,6 +505,7 @@ if (web3) {
   setInterval(refreshProofs, 10_000);
   setInterval(tickPrice, 3000);
   setInterval(syncClock, 15_000);
+  setInterval(syncCheckpoint, 3000);
   setInterval(render, 1000);
   window.addEventListener("resize", draw);
   window.addEventListener("keydown", (event) => {

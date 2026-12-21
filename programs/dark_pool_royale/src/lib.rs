@@ -34,11 +34,11 @@ pub mod dark_pool_royale {
 
     pub fn create_duel(ctx: Context<CreateDuel>, id: u64) -> Result<()> { duel::create(ctx, id) }
     pub fn join_duel(ctx: Context<JoinDuel>) -> Result<()> { duel::join(ctx) }
-    pub fn start_duel(ctx: Context<ActOnDuel>, price: u64) -> Result<()> { duel::start(ctx, price) }
+    pub fn start_duel(ctx: Context<PriceCheckpoint>) -> Result<()> { duel::start(ctx) }
     pub fn lock_duel_move(ctx: Context<ActOnDuel>, leg: u8, commitment: [u8; 32]) -> Result<()> { duel::lock(ctx, leg, commitment) }
-    pub fn request_duel_twist(ctx: Context<DuelVrf>, price: u64) -> Result<()> { duel::request(ctx, price) }
+    pub fn request_duel_twist(ctx: Context<DuelVrf>) -> Result<()> { duel::request(ctx) }
     pub fn apply_duel_twist(ctx: Context<ApplyDuelVrf>, randomness: [u8; 32]) -> Result<()> { duel::apply_twist(ctx, randomness) }
-    pub fn finish_duel(ctx: Context<ActOnDuel>, price: u64) -> Result<()> { duel::finish(ctx, price) }
+    pub fn finish_duel(ctx: Context<PriceCheckpoint>) -> Result<()> { duel::finish(ctx) }
     pub fn reveal_duel(ctx: Context<ActOnDuel>, moves: [u8; 2], salts: [[u8; 32]; 2]) -> Result<()> { duel::reveal(ctx, moves, salts) }
     pub fn resolve_duel(ctx: Context<ActOnDuel>) -> Result<()> { duel::resolve(ctx) }
     pub fn claim_duel(ctx: Context<ActOnDuel>) -> Result<()> { duel::claim(ctx) }

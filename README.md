@@ -6,14 +6,14 @@
 
 A two-player trading arcade game on Solana devnet. Follow the SOL/USD chart, seal a direction, and adapt when MagicBlock VRF changes the scoring rule for the second leg.
 
-[Play the arena](https://dark-pool-royale.vercel.app/) · [Practice solo](https://dark-pool-royale.vercel.app/practice.html) · [Watch a settled match](https://dark-pool-royale.vercel.app/duel.html?room=FkUpxS86kmfUTxm5bmxGKZvD7k3AtiX5VQP17nu5GP1u)
+[Play the arena](https://dark-pool-royale.vercel.app/) · [Practice solo](https://dark-pool-royale.vercel.app/practice.html) · [Watch a settled match](https://dark-pool-royale.vercel.app/duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws)
 
 ## Play a duel
 
 1. Connect a wallet with devnet SOL, create a room, and share the invite. Your opponent can open the link directly or paste it using the chain-link icon. Each player deposits **0.001 devnet SOL**. The host also pays room rent, and both wallets pay transaction fees.
 2. Play two **30-second legs**. Pick **UP** (`L`), **WAIT** (`F`), or **DOWN** (`S`). The last confirmed pick in each leg counts. A leg with no sealed pick scores as WAIT when revealed.
-3. At midpoint, the host posts the price checkpoint and requests a MagicBlock twist. The callback starts the second leg. The rule either doubles second-leg points, reverses them, or counts only the second leg.
-4. After the host posts the closing price, each player reveals from the same browser profile used to seal their moves. Finalize the match and claim the **0.002 devnet SOL** pot from the winning wallet. Ties return both stakes. If only one player reveals before the deadline, that player wins. If neither reveals or the duel expires before the reveal phase, refunds become available.
+3. At midpoint, the host requests a MagicBlock twist once Pyth publishes an update at or after the leg ends. The program verifies that price, and the callback starts the second leg. The rule either doubles second-leg points, reverses them, or counts only the second leg.
+4. Once the host confirms the closing Pyth checkpoint, each player reveals from the same browser profile used to seal their moves. Finalize the match and claim the **0.002 devnet SOL** pot from the winning wallet. Ties return both stakes. If only one player reveals before the deadline, that player wins. If neither reveals or the duel expires before the reveal phase, refunds become available.
 
 The **?** icon opens the game rules and devnet costs in the arena.
 
@@ -23,19 +23,22 @@ Play a **60-second round** or a **20-second quick round** against three bots wit
 
 ## Verified match
 
-The featured duel drew **Reverse Scoring**. The host switched from UP to DOWN, won **+12 to −12 bps**, and claimed **0.002 devnet SOL**. The featured result page reads the duel state onchain and provides the finalized proof links.
+Two fresh devnet wallets completed the featured duel. The program verified all three SOL/USD checkpoints onchain. MagicBlock drew **2× Second Leg**, and the final scores were **−8 bps** for the host and **+8 bps** for the rival. The rival claimed **0.002 devnet SOL**.
 
 | Evidence | Solana Explorer |
 | --- | --- |
 | Deployed program | [Dark Pool Royale on devnet](https://explorer.solana.com/address/3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8?cluster=devnet) |
-| Randomness | [MagicBlock VRF callback](https://explorer.solana.com/tx/4NMLq5ZNZfSwhXFb4QvPBMRqEPJfbKCAQRyNQ3a9HgzLUgzbbSdPnNDdmwyBnqkFoux31yHH2r3bjva666VGxXEG?cluster=devnet) |
-| Final scores | [Settlement transaction](https://explorer.solana.com/tx/4WPQzX8ZesZw62MFEhyuBqAyDpnE19yj6pNgoa2z66wPdojaGpfRo8Au7qeFxJGPPmCBKYMRdS9wGg88qxrSkjLd?cluster=devnet) |
-| Winner’s claim | [0.002 devnet SOL payout](https://explorer.solana.com/tx/3aEWhVwtnQH9yGfSTECPRtUDJveZVdmnVmPSkHEhn7uY2E5ZxqbEJt6d49REg9vhwGeRuhxtX9HxXp1cTaKTndfv?cluster=devnet) |
+| Opening Pyth checkpoint | [$58.847977](https://explorer.solana.com/tx/2A3UMyxtPhaf138EtxZczUJ1hMfoXdZCstTVEasrvN7JiyZLfMKuwsagZDVdJ86iyH11xBvVKQmZkk6vnq9L5qXg?cluster=devnet) |
+| Midpoint Pyth checkpoint and VRF request | [$58.862271](https://explorer.solana.com/tx/4cpGtdpB3qwQHaiWRkzQNmirRzxMDK6LN6qGEqMj5EnbJgJn4jKeFauGWBsnz5wM8mzAFHaW9g4Gfv5Ctf7dDWvD?cluster=devnet) |
+| MagicBlock randomness | [VRF callback](https://explorer.solana.com/tx/4SX5r3sZztgXJ5xUYdge45BtBBqEVV5r248iagiHg3zYVtHuTnxKkXeeWSxPzZotV5bnhSSohH8JfuEGfYXsZ5J1?cluster=devnet) |
+| Closing Pyth checkpoint | [$58.829326](https://explorer.solana.com/tx/2AAJGBa6tcWEc9Tdy4SMHYh7w5Sx6k4uyHoKsfqV6BugSyfMDZr6nawUqqwrDj8CnuqE1zrZtzapDcRukWW5J6W2?cluster=devnet) |
+| Final scores | [Settlement transaction](https://explorer.solana.com/tx/3fDMqg6Ww5ee2f93uvzwxbKUnZuPWW4MSdWhf1URbjiccNPbN3R7SvZH3f5LhTsANhWsUm8Wws5ai1xhc5WYfpX?cluster=devnet) |
+| Winner’s payout | [Rival claim](https://explorer.solana.com/tx/3e7Mkkd5o1iqAq7MJvkBrLwBTEg7kM7C7Hmc3NTmAC5wR33W4dfZX9CurHKYqJXZ9VUwTz9ZKi93CNXsK1utMfuL?cluster=devnet) |
 
 ## How it works
 
 - **Sealed moves.** The browser stores each move and its random salt locally and submits a commitment to Solana. At reveal, the program checks the submitted move and salt against the confirmed commitment.
-- **Prices and scoring.** The chart reads SOL/USD from MagicBlock’s Pyth Lazer feed. The host submits the opening, midpoint, and closing prices, and the program scores from those three checkpoints. The submitted checkpoint values are trusted inputs for this devnet match.
+- **Prices and scoring.** The chart streams SOL/USD from MagicBlock’s Pyth Lazer feed. For scoring, the program reads the canonical Pyth SOL/USD receiver account on Solana devnet. It checks the account address, receiver ownership, feed ID, full verification, freshness, and confidence before recording each checkpoint. Midpoint and close require a publish time at or after the relevant leg deadline. The host chooses when to advance within the grace period, and the program uses the eligible quote then present onchain.
 - **Randomness and settlement.** A scoped MagicBlock VRF callback updates the duel’s scoring rule. The Solana program holds the stakes, computes the final scores, and makes the payout or refunds available to claim.
 
 ## Run locally

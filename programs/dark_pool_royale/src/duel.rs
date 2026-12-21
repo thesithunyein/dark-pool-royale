@@ -6,12 +6,16 @@ use ephemeral_vrf_sdk::instructions::{
     create_request_randomness_ix_const, RequestRandomnessParams,
 };
 use ephemeral_vrf_sdk::types::SerializableAccountMeta;
+use pyth_solana_receiver_sdk::price_update::{get_feed_id_from_hex, PriceUpdateV2};
 
 pub const LEG_SECONDS: i64 = 30;
 const GRACE_SECONDS: i64 = 120;
 const LOBBY_SECONDS: i64 = 300;
 const STAKE: u64 = 1_000_000;
 const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
+const SOL_USD_ACCOUNT: Pubkey = pubkey!("7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE");
+const SOL_USD_FEED: &str = "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d";
+const MAX_QUOTE_AGE: u64 = 75;
 
 #[account]
 #[derive(InitSpace)]
@@ -45,12 +49,27 @@ impl Duel {
             .ok_or_else(|| error!(DuelError::NotPlayer))
     }
 
-    fn record_price(&mut self, index: usize, price: u64) -> Result<()> {
+    fn record_price(&mut self, index: usize, feed: &PriceUpdateV2, clock: &Clock, min_time: i64) -> Result<()> {
+        // Account<PriceUpdateV2> checks the receiver owner and discriminator. The SDK
+        // also checks the feed ID, verification level, and maximum age.
+        let feed_id = get_feed_id_from_hex(SOL_USD_FEED).map_err(|_| error!(DuelError::BadPrice))?;
+        let quote = feed.get_price_no_older_than(clock, MAX_QUOTE_AGE, &feed_id)
+            .map_err(|_| error!(DuelError::UnavailableQuote))?;
+        require!(quote.publish_time >= min_time, DuelError::CheckpointNotPublished);
+        require!(quote.publish_time <= clock.unix_timestamp.saturating_add(5), DuelError::UnavailableQuote);
+        require!(quote.price > 0 && u128::from(quote.conf) * 100 <= quote.price as u128, DuelError::BadPrice);
+        require!((-18..=6).contains(&quote.exponent), DuelError::BadPrice);
+        let shift = quote.exponent + 6;
+        let factor = 10i128.pow(shift.unsigned_abs());
+        let raw = i128::from(quote.price);
+        let scaled = if shift >= 0 { raw * factor } else { raw / factor };
+        let price = u64::try_from(scaled).map_err(|_| error!(DuelError::BadPrice))?;
         require!(
             (1_000_000..=10_000_000_000).contains(&price),
             DuelError::BadPrice
         );
         self.prices[index] = price;
+        msg!("Verified Pyth SOL/USD checkpoint {}: price_e6={}, publish_time={}", index, price, quote.publish_time);
         Ok(())
     }
 
@@ -117,9 +136,10 @@ pub fn join(ctx: Context<JoinDuel>) -> Result<()> {
     )
 }
 
-pub fn start(ctx: Context<ActOnDuel>, price: u64) -> Result<()> {
+pub fn start(ctx: Context<PriceCheckpoint>) -> Result<()> {
     let duel = &mut ctx.accounts.duel;
-    let now = Clock::get()?.unix_timestamp;
+    let clock = Clock::get()?;
+    let now = clock.unix_timestamp;
     require_keys_eq!(
         duel.players[0],
         ctx.accounts.actor.key(),
@@ -129,7 +149,7 @@ pub fn start(ctx: Context<ActOnDuel>, price: u64) -> Result<()> {
         duel.phase == LOBBY && now < duel.deadline && duel.players[1] != Pubkey::default(),
         DuelError::BadPhase
     );
-    duel.record_price(0, price)?;
+    duel.record_price(0, &ctx.accounts.sol_usd, &clock, i64::MIN)?;
     duel.phase = FIRST;
     duel.deadline = now + LEG_SECONDS;
     Ok(())
@@ -151,9 +171,10 @@ pub fn lock(ctx: Context<ActOnDuel>, leg: u8, commitment: [u8; 32]) -> Result<()
     Ok(())
 }
 
-pub fn request(ctx: Context<DuelVrf>, price: u64) -> Result<()> {
+pub fn request(ctx: Context<DuelVrf>) -> Result<()> {
     let duel = &mut ctx.accounts.duel;
-    let now = Clock::get()?.unix_timestamp;
+    let clock = Clock::get()?;
+    let now = clock.unix_timestamp;
     require_keys_eq!(
         duel.players[0],
         ctx.accounts.payer.key(),
@@ -163,7 +184,8 @@ pub fn request(ctx: Context<DuelVrf>, price: u64) -> Result<()> {
         duel.phase == FIRST && now >= duel.deadline && now < duel.deadline + GRACE_SECONDS,
         DuelError::BadPhase
     );
-    duel.record_price(1, price)?;
+    let deadline = duel.deadline;
+    duel.record_price(1, &ctx.accounts.sol_usd, &clock, deadline)?;
     duel.phase = VRF;
     duel.deadline = now + GRACE_SECONDS;
 
@@ -201,9 +223,10 @@ pub fn apply_twist(ctx: Context<ApplyDuelVrf>, randomness: [u8; 32]) -> Result<(
     Ok(())
 }
 
-pub fn finish(ctx: Context<ActOnDuel>, price: u64) -> Result<()> {
+pub fn finish(ctx: Context<PriceCheckpoint>) -> Result<()> {
     let duel = &mut ctx.accounts.duel;
-    let now = Clock::get()?.unix_timestamp;
+    let clock = Clock::get()?;
+    let now = clock.unix_timestamp;
     require_keys_eq!(
         duel.players[0],
         ctx.accounts.actor.key(),
@@ -213,7 +236,8 @@ pub fn finish(ctx: Context<ActOnDuel>, price: u64) -> Result<()> {
         duel.phase == SECOND && now >= duel.deadline && now < duel.deadline + GRACE_SECONDS,
         DuelError::BadPhase
     );
-    duel.record_price(2, price)?;
+    let deadline = duel.deadline;
+    duel.record_price(2, &ctx.accounts.sol_usd, &clock, deadline)?;
     duel.phase = REVEAL;
     duel.deadline = now + GRACE_SECONDS;
     Ok(())
@@ -334,6 +358,16 @@ pub struct ActOnDuel<'info> {
     pub duel: Account<'info, Duel>,
 }
 
+#[derive(Accounts)]
+pub struct PriceCheckpoint<'info> {
+    #[account(mut)]
+    pub actor: Signer<'info>,
+    #[account(mut)]
+    pub duel: Account<'info, Duel>,
+    #[account(address = SOL_USD_ACCOUNT)]
+    pub sol_usd: Account<'info, PriceUpdateV2>,
+}
+
 #[vrf]
 #[derive(Accounts)]
 pub struct DuelVrf<'info> {
@@ -341,6 +375,8 @@ pub struct DuelVrf<'info> {
     pub payer: Signer<'info>,
     #[account(mut)]
     pub duel: Account<'info, Duel>,
+    #[account(address = SOL_USD_ACCOUNT)]
+    pub sol_usd: Account<'info, PriceUpdateV2>,
     /// CHECK: Fixed MagicBlock Solana VRF queue.
     #[account(mut, address = DEFAULT_QUEUE)]
     pub oracle_queue: UncheckedAccount<'info>,
@@ -370,4 +406,8 @@ pub enum DuelError {
     BadCommitment,
     #[msg("This wallet has no unclaimed payout.")]
     NoPayout,
+    #[msg("A fresh, fully verified SOL/USD update is unavailable.")]
+    UnavailableQuote,
+    #[msg("Wait for Pyth to publish a price at or after the leg ended.")]
+    CheckpointNotPublished,
 }

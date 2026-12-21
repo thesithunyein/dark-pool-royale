@@ -11,6 +11,11 @@ const PRICE_RPC = "https://devnet.magicblock.app";
 const SOL_PRICE_ACCOUNT = "ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu";
 const PRICE_PROGRAM = "PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd";
 const PRICE_HEADER = Uint8Array.of(0xea, 0xa1, 0x0e, 0x24, 0xac, 0xef, 0x0f, 0xe8);
+export const CHECKPOINT_ACCOUNT = "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE";
+const PYTH_RECEIVER = "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ";
+const SOL_FEED_ID = Uint8Array.from("ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d".match(/../g), (pair) => parseInt(pair, 16));
+const CHECKPOINT_HEADER = Uint8Array.of(0x22, 0xf1, 0x23, 0x63, 0x9d, 0x7e, 0xf4, 0xcd);
+export const CHECKPOINT_MAX_AGE = 75;
 const encoder = new TextEncoder();
 const zero = new Uint8Array(32);
 
@@ -28,12 +33,6 @@ async function hash(input) {
 
 async function discriminator(prefix, name) {
   return (await hash(encoder.encode(`${prefix}:${name}`))).slice(0, 8);
-}
-
-function u64(value) {
-  const output = new Uint8Array(8);
-  new DataView(output.buffer).setBigUint64(0, BigInt(value), true);
-  return output;
 }
 
 export async function getPrice() {
@@ -73,6 +72,9 @@ export function createDuelClient(web3, connection) {
   const key = (pubkey, isWritable = false, isSigner = false) => ({ pubkey, isWritable, isSigner });
   const actorKeys = (actor, duel) => [key(actor, true, true), key(duel, true)];
   const system = key(SystemProgram.programId);
+  const checkpointAccount = new PublicKey(CHECKPOINT_ACCOUNT);
+  const checkpoint = key(checkpointAccount);
+  const receiver = new PublicKey(PYTH_RECEIVER);
   const proofTransactions = new Map();
 
   async function ix(name, keys, ...args) {
@@ -85,11 +87,31 @@ export function createDuelClient(web3, connection) {
     return { duel, instruction: await ix("create_duel", [...actorKeys(actor, duel), system], id) };
   }
 
-  function request(actor, duel, price) {
+  function request(actor, duel) {
     return ix("request_duel_twist", [
-      ...actorKeys(actor, duel), key(new PublicKey(QUEUE), true), key(pda(identity)), key(vrf),
+      ...actorKeys(actor, duel), checkpoint, key(new PublicKey(QUEUE), true), key(pda(identity)), key(vrf),
       key(SYSVAR_SLOT_HASHES_PUBKEY), system,
-    ], u64(Math.round(price * 1e6)));
+    ]);
+  }
+
+  async function checkpointQuote() {
+    const account = await connection.getAccountInfo(checkpointAccount, "confirmed");
+    const raw = account?.data;
+    if (!account?.owner.equals(receiver) || raw.length < 101 ||
+        !sameBytes(raw.slice(0, 8), CHECKPOINT_HEADER) || raw[40] !== 1 ||
+        !sameBytes(raw.slice(41, 73), SOL_FEED_ID)) throw new Error("Verified Pyth SOL/USD feed unavailable.");
+    // The fully verified PriceUpdateV2 message follows the 32-byte authority and single-byte verification tag.
+    const data = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+    const price = data.getBigInt64(73, true);
+    const confidence = data.getBigUint64(81, true);
+    const exponent = data.getInt32(89, true);
+    const time = Number(data.getBigInt64(93, true));
+    if (price <= 0n || confidence * 100n > price || exponent < -18 || exponent > 6) throw new Error("Pyth price is outside checkpoint limits.");
+    const shift = exponent + 6;
+    const factor = 10n ** BigInt(Math.abs(shift));
+    const micros = shift >= 0 ? price * factor : price / factor;
+    if (micros < 1_000_000n || micros > 10_000_000_000n) throw new Error("Pyth price is outside checkpoint limits.");
+    return { price: Number(micros) / 1e6, time };
   }
 
   async function read(duel) {
@@ -151,11 +173,11 @@ export function createDuelClient(web3, connection) {
 
   const action = (name, actor, duel, ...args) => ix(name, actorKeys(actor, duel), ...args);
   return {
-    create, request, read, findProof,
+    create, request, read, findProof, checkpointQuote,
     join: (actor, duel) => ix("join_duel", [...actorKeys(actor, duel), system]),
-    start: (actor, duel, price) => action("start_duel", actor, duel, u64(Math.round(price * 1e6))),
+    start: (actor, duel) => ix("start_duel", [...actorKeys(actor, duel), checkpoint]),
     lock: (actor, duel, leg, commitment) => action("lock_duel_move", actor, duel, [leg], commitment),
-    finish: (actor, duel, price) => action("finish_duel", actor, duel, u64(Math.round(price * 1e6))),
+    finish: (actor, duel) => ix("finish_duel", [...actorKeys(actor, duel), checkpoint]),
     reveal: (actor, duel, moves) => action("reveal_duel", actor, duel, moves.map(({ move }) => move), ...moves.map(({ salt }) => salt)),
     resolve: (actor, duel) => action("resolve_duel", actor, duel),
     claim: (actor, duel) => action("claim_duel", actor, duel),
