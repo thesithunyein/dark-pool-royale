@@ -55,7 +55,7 @@
 | **Completed Two-Wallet Duel** | [Open match results](https://dark-pool-royale.vercel.app/duel.html?room=FkUpxS86kmfUTxm5bmxGKZvD7k3AtiX5VQP17nu5GP1u) · [VRF callback](https://explorer.solana.com/tx/4NMLq5ZNZfSwhXFb4QvPBMRqEPJfbKCAQRyNQ3a9HgzLUgzbbSdPnNDdmwyBnqkFoux31yHH2r3bjva666VGxXEG?cluster=devnet) · [Settlement](https://explorer.solana.com/tx/4WPQzX8ZesZw62MFEhyuBqAyDpnE19yj6pNgoa2z66wPdojaGpfRo8Au7qeFxJGPPmCBKYMRdS9wGg88qxrSkjLd?cluster=devnet) · [0.002 SOL payout](https://explorer.solana.com/tx/3aEWhVwtnQH9yGfSTECPRtUDJveZVdmnVmPSkHEhn7uY2E5ZxqbEJt6d49REg9vhwGeRuhxtX9HxXp1cTaKTndfv?cluster=devnet) |
 | **VRF Integration Proof** | [Verified callback that applied Reverse Scoring](https://explorer.solana.com/tx/3H5Zr2Mvd2ubgAKybdKEpCNXU1UF6K6L9nMWVhNnXvw1UphczBVnvXBirP6Z6iPhQXtbbFYdodm8nHiENG2hKXRk?cluster=devnet) · [Randomness request](https://explorer.solana.com/tx/2prYxtwMh3KwiQfCekCjmZDi6v9Mc1rkgfn5MekXqSYGSgLSMHc7Rts2uPaNCEBUavrdUjjA4qB5wzq1gEwi8k9C?cluster=devnet) |
 | **Live VRF Demo** | Click **Play with live VRF (Devnet)**, approve setup, then request the twist at the 30-second pause. Open the verified callback link shown above the arena. |
-| **Wallet-free Practice** | Click **Fast Practice (20s)** for a simulated round. The **Hidden check (simulated)** tab shows an example privacy result. |
+| **Wallet-free Practice** | Open [Practice](https://dark-pool-royale.vercel.app/practice.html) and click **Fast Practice (20s)**. The **Hidden check (simulated)** tab shows an example privacy result. |
 | **Onchain Source** | [`programs/dark_pool_royale/src/lib.rs`](./programs/dark_pool_royale/src/lib.rs) (15 instructions) |
 
 ## How It Works

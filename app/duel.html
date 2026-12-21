@@ -3,35 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121019">
-  <title>Live Duel · Dark Pool Royale</title>
+  <meta name="theme-color" content="#15161b">
+  <meta name="description" content="A two-wallet Solana devnet trading duel with sealed moves and a MagicBlock VRF twist.">
+  <title>Dark Pool Royale · Live Arena</title>
+  <link rel="icon" href="./favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./duel.css">
   <script src="https://unpkg.com/@solana/web3.js@1.95.8/lib/index.iife.min.js" defer></script>
   <script type="module" src="./duel.mjs"></script>
 </head>
 <body>
-  <header class="header"><a href="./" class="brand">DARK POOL<span> ROYALE</span></a><div class="actions"><a href="./duel.html" id="newDuel" hidden>New duel</a><button id="wallet" type="button">Connect wallet</button></div></header>
-  <main>
-    <section class="intro"><p class="eyebrow">SOLANA DEVNET</p><h1>Blind Trading Duel</h1><p>Two wallets. Two 30-second legs. One MagicBlock twist.</p></section>
-    <div class="arena">
-      <section class="panel match" aria-labelledby="phase">
-        <div class="match-head"><div><h2 id="phase">Duel lobby</h2><p id="phaseDetail">Create a room and share the invite.</p></div><strong id="timer" class="timer" aria-label="Time remaining">—</strong></div>
-        <div class="players" id="players"></div>
-        <div id="twist" class="twist" hidden><strong id="twistName"></strong><span id="twistRule"></span></div>
-        <div class="actions" id="actions"></div>
-        <p id="status" role="status" aria-live="polite"></p>
-        <p id="invite" hidden><label for="inviteLink">Invite link</label><input id="inviteLink" type="url" readonly></p>
-      </section>
-      <section class="panel chart" aria-label="SOL price and checkpoints">
-        <div class="chart-head"><div><span>SOL / USD</span><strong id="price">—</strong></div><span id="feed" class="feed">Connecting to Pyth</span></div>
-        <canvas id="chart" aria-label="SOL USD price from MagicBlock’s Pyth Lazer feed"></canvas>
-        <dl class="checkpoints"><div><dt>Open</dt><dd id="openPrice">—</dd></div><div><dt>Midpoint</dt><dd id="midPrice">—</dd></div><div><dt>Close</dt><dd id="endPrice">—</dd></div></dl>
-      </section>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./duel.html" class="brand" aria-label="Dark Pool Royale arena"><img src="./logo-transparent.png" alt="Dark Pool Royale" width="86" height="58"></a>
+      <nav class="nav" aria-label="Game modes">
+        <a class="nav-current" href="./duel.html" aria-current="page">Arena</a>
+        <a href="./practice.html">Practice</a>
+        <a href="./duel.html?room=FkUpxS86kmfUTxm5bmxGKZvD7k3AtiX5VQP17nu5GP1u">Watch a match</a>
+      </nav>
+      <div class="top-actions"><span class="network"><i></i> Solana Devnet</span><button id="wallet" class="wallet" type="button">Connect wallet</button></div>
     </div>
-    <section class="panel results" id="results" hidden aria-labelledby="resultTitle">
-      <h2 id="resultTitle">Duel results</h2><p id="summary"></p><div id="proofs" class="proofs"></div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div><h1 id="title">Blind Trading <em>Duel</em></h1><p>Seal your direction. Adapt when MagicBlock flips the rules.</p></div>
+      <dl class="match-metrics"><div><dt>Buy-in per player</dt><dd>0.001 <small>SOL</small></dd></div><div><dt>Winner’s pot</dt><dd>0.002 <small>SOL</small></dd></div></dl>
     </section>
-    <footer><p>Each wallet locks 0.001 devnet SOL. The host pays room rent and posts Pyth price checkpoints. The program uses those posted prices for scoring.</p><p>Moves are sealed with onchain commitments and revealed after the close. Keep this browser profile to reveal your moves.</p></footer>
+
+    <section class="arena" id="arena" aria-labelledby="phase">
+      <div class="arena-top">
+        <div class="arena-phase"><h2 id="phase">Open a duel</h2><p id="phaseDetail">Connect a devnet wallet to create a room.</p></div>
+        <ol id="steps" class="steps" aria-label="Match progress"><li>Lobby</li><li>Leg 1</li><li>Twist</li><li>Leg 2</li><li>Reveal</li></ol>
+        <div class="clock" id="clock" hidden><span id="clockLabel">Time left</span><strong id="timer">—</strong></div>
+      </div>
+
+      <div class="battle">
+        <div class="fighter fighter-host" id="fighterHost">
+          <div class="fighter-name"><strong>Host</strong><span id="hostOwner">Open seat</span></div>
+          <img class="portrait" src="./avatars/you.jpg" alt="" width="180" height="180">
+          <div class="fighter-move"><span id="hostMove">Waiting for player</span><strong id="hostScore" hidden>—</strong></div>
+        </div>
+
+        <section class="market" aria-label="SOL price and checkpoints">
+          <div class="market-head"><div><span>SOL / USD</span><strong id="price">—</strong></div><span class="feed" id="feed">Connecting to Pyth</span></div>
+          <canvas id="chart" aria-label="Market price chart"></canvas>
+          <dl class="checkpoints"><div><dt>Open</dt><dd id="openPrice">—</dd></div><div><dt>Twist</dt><dd id="midPrice">—</dd></div><div><dt>Close</dt><dd id="endPrice">—</dd></div></dl>
+        </section>
+
+        <div class="fighter fighter-rival" id="fighterRival">
+          <div class="fighter-name"><strong>Rival</strong><span id="rivalOwner">Open seat</span></div>
+          <img class="portrait" src="./avatars/r1.jpg" alt="" width="180" height="180">
+          <div class="fighter-move"><span id="rivalMove">Waiting for player</span><strong id="rivalScore" hidden>—</strong></div>
+        </div>
+      </div>
+
+      <div class="twist" id="twist" hidden><span class="twist-icon" aria-hidden="true">↯</span><div><strong id="twistName"></strong><span id="twistRule"></span></div><a id="twistProof" target="_blank" rel="noopener" hidden>Verify VRF ↗</a></div>
+
+      <div class="command">
+        <div class="actions" id="actions"><span class="connecting">Loading arena…</span></div>
+        <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+        <details class="invite-entry" id="joinForm"><summary>Have an invite?</summary><form id="openInvite"><label for="roomEntry">Invite link or room address</label><div><input id="roomEntry" type="text" autocomplete="off" spellcheck="false" required><button class="secondary" type="submit">Open room</button></div></form></details>
+        <div id="invite" class="invite" hidden><label for="inviteLink">Room invite</label><input id="inviteLink" type="url" readonly></div>
+      </div>
+    </section>
+
+    <section class="results" id="results" aria-labelledby="resultTitle" hidden>
+      <div><h2 id="resultTitle">Match proof</h2><p id="summary"></p></div><div id="proofs" class="proofs"></div>
+    </section>
+
+    <footer class="footer"><details><summary>Rules and devnet costs</summary><p>Each player stakes 0.001 devnet SOL. The host pays room rent and submits the opening, midpoint, and closing prices from the Pyth feed. Your last sealed move in each leg counts. Keep this browser profile to reveal your moves after the close.</p></details><a id="newDuel" href="./duel.html" hidden>Start a new duel ↗</a></footer>
   </main>
 </body>
 </html>

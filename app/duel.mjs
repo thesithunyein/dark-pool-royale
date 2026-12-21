@@ -12,12 +12,18 @@ const chart = $("chart");
 const history = [];
 const proofs = {};
 const names = ["Host", "Rival"];
+const moveKeys = ["F", "L", "S"];
 const emptySalt = Array(32).fill(0);
 let room, duel, wallet, provider, connection, client;
 let busy = false, refreshing = false, readingProofs = false, chainOffset = 0, renderedActions = "";
 let latestQuote = null;
 
-function say(text) { $("status").textContent = text; }
+function say(text, tone = "") {
+  const status = $("status");
+  status.textContent = text;
+  status.dataset.tone = tone;
+  status.hidden = !text;
+}
 function short(address) { const text = address.toBase58(); return `${text.slice(0, 4)}…${text.slice(-4)}`; }
 function sol(lamports) { return `${(lamports / 1e9).toFixed(3)} devnet SOL`; }
 function addressLink(address) { return `https://explorer.solana.com/address/${address}?cluster=devnet`; }
@@ -26,13 +32,18 @@ function seat() { return wallet && duel ? duel.players.findIndex((player) => pla
 function storageKey(leg) { return `dpr:${room.toBase58()}:${wallet.toBase58()}:${leg}`; }
 function localMoves(leg) { return JSON.parse(localStorage.getItem(storageKey(leg)) || "[]"); }
 
+function myMove(leg, player) {
+  try { return localMoves(leg).find((entry) => sameBytes(entry.commitment, duel.commitments[player][leg])); }
+  catch { return null; }
+}
+
 function setRoom(next) {
   room = next;
   const url = new URL(location.href);
   url.searchParams.set("room", next.toBase58());
   window.history.replaceState(null, "", url);
   $("inviteLink").value = url.href;
-  $("invite").hidden = false;
+  $("joinForm").hidden = true;
   $("newDuel").hidden = false;
 }
 
@@ -44,15 +55,24 @@ async function connect() {
   provider = walletProvider();
   if (!provider) throw new Error("Open this page in a browser with a Solana wallet funded on devnet.");
   const result = await provider.connect();
-  wallet = new web3.PublicKey(result?.publicKey || provider.publicKey);
-  $("wallet").textContent = short(wallet);
+  showWallet(result?.publicKey || provider.publicKey);
+  provider.off?.("accountChanged", showWallet);
+  provider.on?.("accountChanged", showWallet);
+}
+
+function showWallet(key) {
+  wallet = key ? new web3.PublicKey(key) : null;
+  $("wallet").textContent = wallet ? short(wallet) : "Connect wallet";
+  render();
 }
 
 async function submit(instruction) {
   const block = await connection.getLatestBlockhash("confirmed");
   const tx = new web3.Transaction({ feePayer: wallet, recentBlockhash: block.blockhash }).add(instruction);
+  say("Approve this devnet transaction in your wallet.");
   const signed = await provider.signTransaction(tx);
   const signature = await connection.sendRawTransaction(signed.serialize());
+  say("Transaction sent. Waiting for Solana confirmation…");
   const confirmation = await connection.confirmTransaction({ ...block, signature }, "confirmed");
   if (confirmation.value.err) throw new Error(`The devnet transaction failed (${signature.slice(0, 8)}…).`);
   return signature;
@@ -61,13 +81,17 @@ async function submit(instruction) {
 async function withAction(action, success) {
   if (busy) return;
   busy = true;
+  say("Working…");
   render();
   try {
     await action();
-    say(success);
+    say(success, "success");
     await refresh();
   } catch (error) {
-    say(error?.message || "The action did not complete. Try again.");
+    const message = error?.message || "The action did not complete. Try again.";
+    const hint = /reject|cancel|declin/i.test(message) ? "Wallet request canceled. Try again when you’re ready." :
+      /insufficient|debit an account/i.test(message) ? "This wallet needs devnet SOL for the buy-in and fees." : message;
+    say(hint, "error");
   } finally {
     busy = false;
     render();
@@ -97,8 +121,16 @@ async function revealMoves(player) {
 function actionList(now, player) {
   const action = (id, label, run, done) => ({ id, label, run, done });
   const list = [];
-  if (room) list.push(action("copy", "Copy invite", () => navigator.clipboard.writeText($("inviteLink").value), "Invite copied."));
-  if (!wallet) return list;
+  if (room && duel?.phase === PHASE.LOBBY) list.push(action("copy", "Copy invite", async () => {
+    try { await navigator.clipboard.writeText($("inviteLink").value); }
+    catch { $("inviteLink").focus(); $("inviteLink").select(); throw new Error("Invite selected. Copy it with your browser’s copy command."); }
+  }, "Invite copied. Share it with a second player."));
+  if (!wallet) {
+    if (!room || (duel?.phase === PHASE.LOBBY && duel.players[1].equals(web3.PublicKey.default))) {
+      list.unshift(action("connect", room ? "Connect to join" : "Connect to play", connect, "Wallet connected."));
+    }
+    return list;
+  }
   if (!room) {
     return [action("create", `Create duel · ${STAKE_SOL} SOL`, async () => {
       const next = await client.create(wallet);
@@ -122,7 +154,7 @@ function actionList(now, player) {
     const leg = phase === PHASE.FIRST ? 0 : 1;
     if (player >= 0 && now < deadline) {
       for (const index of [1, 0, 2]) {
-        list.push(action(`leg-${leg}-${index}`, `Seal ${MOVES[index]}`, () => lockMove(leg, index), `${MOVES[index]} sealed on devnet.`));
+        list.push({ ...action(`leg-${leg}-${index}`, MOVES[index], () => lockMove(leg, index), `${MOVES[index]} sealed on devnet.`), move: index, selected: myMove(leg, player)?.move === index });
       }
     }
     if (player === 0 && now >= deadline && now < deadline + 120) {
@@ -147,7 +179,7 @@ function actionList(now, player) {
 }
 
 function phaseText(now) {
-  if (!duel) return ["Duel lobby", room ? "Loading the room from devnet…" : "Create a room and share the invite."];
+  if (!duel) return [room ? "Loading duel" : "Open a duel", room ? "Fetching the room from Solana devnet…" : wallet ? "Create a room and share your invite with a friend." : "Connect a devnet wallet to create a room."];
   const { phase, deadline, players, revealed } = duel;
   switch (phase) {
     case PHASE.LOBBY: return ["Duel lobby", players[1].equals(web3.PublicKey.default) ? "Waiting for the second wallet to join." : "Both stakes are locked. The host can start."];
@@ -155,7 +187,7 @@ function phaseText(now) {
     case PHASE.VRF: return ["Waiting for MagicBlock", "The verified VRF callback starts the second leg."];
     case PHASE.SECOND: return now < deadline ? ["Second leg", "The twist applies to scoring. Seal a fresh move for this leg."] : ["Market closed", "The host can post the closing checkpoint to unlock reveals."];
     case PHASE.REVEAL: return ["Reveal", revealed.every(Boolean) ? "Both moves are public. Finalize the scores to unlock payment." : "Reveal your sealed moves before the deadline."];
-    case PHASE.SETTLED: return ["Duel settled", "Final scores and claims are recorded on Solana devnet."];
+    case PHASE.SETTLED: return ["Duel settled", "Both legs are complete. Verify the result below."];
     default: return ["Duel refunded", "The match expired. Joined wallets can claim back their stakes."];
   }
 }
@@ -168,46 +200,69 @@ function render() {
   $("phase").textContent = phase;
   $("phaseDetail").textContent = description;
   const remaining = duel && duel.phase < PHASE.SETTLED ? Math.max(0, duel.deadline - now) : null;
+  $("clock").hidden = remaining === null;
+  $("clock").toggleAttribute("data-urgent", remaining !== null && remaining <= 8);
+  $("clockLabel").textContent = ["Lobby", "First leg", "VRF timeout", "Second leg", "Reveal"][duel?.phase] || "Time left";
   $("timer").textContent = remaining === null ? "—" : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
   $("wallet").disabled = busy;
 
-  $("players").replaceChildren(...names.map((name, index) => {
-    const line = document.createElement("div");
-    const title = document.createElement("strong");
-    const detail = document.createElement("span");
-    line.className = "player";
+  const stage = Math.min(duel?.phase ?? 0, 5);
+  [...$("steps").children].forEach((item, index) => {
+    item.toggleAttribute("data-done", index < stage);
+    if (index === stage) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  });
+  const winner = duel?.payouts.findIndex((amount) => amount > STAKE_SOL * 1e9) ?? -1;
+  ["host", "rival"].forEach((side, index) => {
+    const card = $(index ? "fighterRival" : "fighterHost");
     const owner = duel?.players[index];
-    title.textContent = `${name}${index === player ? " (you)" : ""}${owner && !owner.equals(web3.PublicKey.default) ? ` · ${short(owner)}` : ""}`;
-    detail.textContent = duel?.revealed[index] ? `${[...duel.moves[index]].map((move) => MOVES[move]).join(" → ")} · ${duel.scores[index]} bps` :
-      duel?.hasMove[index].some(Boolean) ? "Move sealed" : owner && !owner.equals(web3.PublicKey.default) ? "Joined" : "Open seat";
+    const present = owner && !owner.equals(web3.PublicKey.default);
+    const revealed = duel?.revealed[index];
+    const leg = duel?.phase >= PHASE.SECOND ? 1 : 0;
+    $(`${side}Owner`).textContent = present ? `${short(owner)}${index === player ? " · YOU" : ""}` : "Open seat";
+    let detail = revealed ? [...duel.moves[index]].map((move) => MOVES[move]).join(" → ") :
+      duel?.hasMove[index][leg] ? "Move sealed" : present ? "Ready" : "Waiting for player";
     if (duel && index === player && !duel.revealed[index]) {
-      const leg = duel.phase >= PHASE.SECOND ? 1 : 0;
-      try {
-        const mine = localMoves(leg).find((entry) => sameBytes(entry.commitment, duel.commitments[index][leg]));
-        if (mine) detail.textContent = `${MOVES[mine.move]} sealed`;
-      } catch { /* The chain still shows whether a move is sealed. */ }
+      const mine = myMove(leg, player);
+      if (mine) detail = `${MOVES[mine.move]} sealed`;
     }
-    line.append(title, detail);
-    return line;
-  }));
+    $(`${side}Move`).textContent = detail;
+    const score = $(`${side}Score`);
+    score.hidden = !revealed;
+    if (revealed) score.textContent = `${duel.scores[index] > 0 ? "+" : ""}${duel.scores[index]} bps`;
+    card.toggleAttribute("data-winner", winner === index);
+  });
 
   $("twist").hidden = !duel?.twist;
   if (duel?.twist) {
     $("twistName").textContent = TWISTS[duel.twist];
     $("twistRule").textContent = TWIST_RULES[duel.twist];
   }
+  $("twistProof").hidden = !proofs.vrf;
+  if (proofs.vrf) $("twistProof").href = txLink(proofs.vrf);
+  $("invite").hidden = duel?.phase !== PHASE.LOBBY;
   ["openPrice", "midPrice", "endPrice"].forEach((id, index) => {
     $(id).textContent = duel?.prices[index] ? money.format(duel.prices[index]) : "—";
   });
 
   const actions = actionList(now, player);
-  const actionKey = actions.map(({ id }) => id).join(":") + `:${busy}:${wallet || ""}`;
+  const actionKey = actions.map(({ id, selected }) => `${id}:${!!selected}`).join(":") + `:${busy}:${wallet || ""}`;
   if (renderedActions !== actionKey) {
     renderedActions = actionKey;
-    $("actions").replaceChildren(...actions.map(({ id, label, run, done }) => {
+    $("actions").replaceChildren(...actions.map(({ id, label, run, done, move, selected }) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
+      if (move !== undefined) {
+        button.className = "move-button";
+        button.dataset.move = move;
+        button.setAttribute("aria-pressed", String(selected));
+        button.setAttribute("aria-keyshortcuts", moveKeys[move]);
+        const hotkey = document.createElement("kbd");
+        hotkey.textContent = moveKeys[move];
+        hotkey.setAttribute("aria-hidden", "true");
+        button.append(hotkey);
+      }
       button.disabled = busy;
       if (["copy", "cancel", "refund"].includes(id)) button.className = "secondary";
       button.onclick = () => withAction(run, done);
@@ -217,7 +272,6 @@ function render() {
 
   $("results").hidden = !room;
   if (!room) return;
-  const winner = duel?.payouts.findIndex((amount) => amount > STAKE_SOL * 1e9) ?? -1;
   $("summary").textContent = duel?.phase === PHASE.SETTLED ? winner >= 0 ? `${names[winner]} wins ${sol(duel.payouts[winner])}${duel.claimed[winner] ? " · Payment claimed" : ""}.` : "Split result · Both wallets can claim their stakes." :
     duel?.phase === PHASE.REFUNDED ? "Refunds opened on devnet." : "The callback and settlement links appear as the duel progresses.";
   const links = [["Duel account", addressLink(room)]];
@@ -241,7 +295,9 @@ async function refresh() {
   if (!room || refreshing) return;
   refreshing = true;
   try {
+    const prevPhase = duel?.phase;
     duel = await client.read(room);
+    if (duel.phase !== prevPhase || (duel.claimed.some(Boolean) && !proofs.claim)) void refreshProofs();
     if (duel.phase === PHASE.SETTLED) draw();
   }
   catch (error) { if (!duel) say(error.message); }
@@ -261,15 +317,12 @@ async function refreshProofs() {
 
 function draw() {
   const { width, height } = chart.getBoundingClientRect();
+  if (!width || !height) return;
   const scale = window.devicePixelRatio || 1;
   chart.width = Math.round(width * scale);
   chart.height = Math.round(height * scale);
   const ctx = chart.getContext("2d");
   ctx.scale(scale, scale);
-  ctx.strokeStyle = "#403348";
-  for (const x of [.2, .5, .8]) {
-    ctx.beginPath(); ctx.moveTo(0, height * x); ctx.lineTo(width, height * x); ctx.stroke();
-  }
   const replay = duel?.phase === PHASE.SETTLED;
   const sample = replay ? duel.prices : history;
   if (replay) {
@@ -277,23 +330,51 @@ function draw() {
     $("feed").textContent = "Recorded checkpoints";
     $("feed").classList.remove("live");
   }
-  if (sample.length < 2) return;
-  const min = Math.min(...sample) - .015, max = Math.max(...sample) + .015;
+  const left = 14, right = width - 61, top = 14, bottom = height - 12;
+  const min = sample.length ? Math.min(...sample) - .012 : 0;
+  const max = sample.length ? Math.max(...sample) + .012 : 1;
+  ctx.strokeStyle = "#393e49";
+  ctx.fillStyle = "#bfc4cc";
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  for (const position of [0, .33, .66, 1]) {
+    const y = top + position * (bottom - top);
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    if (sample.length) ctx.fillText(money.format(max - position * (max - min)), right + 6, y + 3);
+  }
+  if (!sample.length) return;
+  const points = sample.map((price, index) => [
+    left + index / Math.max(1, sample.length - 1) * (right - left),
+    top + (max - price) / (max - min) * (bottom - top),
+  ]);
+  const [lastX, lastY] = points.at(-1);
+  if (points.length > 1) {
+    const fill = ctx.createLinearGradient(0, top, 0, bottom);
+    fill.addColorStop(0, "#ffc43959");
+    fill.addColorStop(1, "#ffc43905");
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.lineTo(lastX, bottom); ctx.lineTo(left, bottom); ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
   ctx.beginPath();
-  sample.forEach((price, index) => {
-    const x = 3 + index / (sample.length - 1) * (width - 6);
-    const y = 10 + (max - price) / (max - min) * (height - 20);
-    if (!index) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  });
+  for (const [x, y] of points) ctx.lineTo(x, y);
   ctx.strokeStyle = "#ffd164";
   ctx.lineWidth = 2.5;
+  ctx.lineJoin = "round";
   ctx.stroke();
+  for (const [x, y] of replay ? points : [[lastX, lastY]]) {
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI);
+    ctx.fillStyle = "#ffd164";
+    ctx.fill();
+  }
 }
 
 async function tickPrice() {
   if (duel?.phase === PHASE.SETTLED) return;
   try {
     const quote = await getPrice();
+    if (duel?.phase === PHASE.SETTLED) return;
     if (quote.time !== latestQuote?.time) {
       history.push(quote.price);
       if (history.length > 45) history.shift();
@@ -320,6 +401,19 @@ if (web3) {
   connection = new web3.Connection(DEVNET_RPC, "confirmed");
   client = createDuelClient(web3, connection);
   $("wallet").onclick = () => withAction(connect, "Wallet connected. All transactions use Solana devnet.");
+  $("openInvite").onsubmit = (event) => {
+    event.preventDefault();
+    const entered = $("roomEntry").value.trim();
+    let address = entered;
+    try { address = new URL(entered).searchParams.get("room"); } catch { /* A bare address also works. */ }
+    try {
+      if (!address) throw new Error("Missing room address");
+      const next = new web3.PublicKey(address);
+      const url = new URL(location.href);
+      url.searchParams.set("room", next.toBase58());
+      location.assign(url);
+    } catch { say("Paste a valid duel invite link or Solana room address.", "error"); }
+  };
   const invite = new URLSearchParams(location.search).get("room");
   if (invite) {
     try { setRoom(new web3.PublicKey(invite)); }
@@ -333,6 +427,19 @@ if (web3) {
   setInterval(syncClock, 15_000);
   setInterval(render, 1000);
   window.addEventListener("resize", draw);
+  window.addEventListener("keydown", (event) => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest?.("input, textarea, [contenteditable]")) return;
+    const move = moveKeys.indexOf(event.key.toUpperCase());
+    if (move < 0) return;
+    const button = $("actions").querySelector(`[data-move="${move}"]`);
+    if (button && !button.disabled) {
+      event.preventDefault();
+      button.click();
+    }
+  });
+  draw();
 } else {
-  say("The Solana client could not load. Refresh to try again.");
+  $("actions").replaceChildren();
+  $("wallet").disabled = true;
+  say("The Solana client could not load. Refresh to try again.", "error");
 }
