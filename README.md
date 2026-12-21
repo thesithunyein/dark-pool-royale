@@ -9,8 +9,17 @@
 <p align="center">
   <a href="https://dark-pool-royale.vercel.app/"><strong>Enter the arena</strong></a> ·
   <a href="https://dark-pool-royale.vercel.app/practice.html">Practice solo</a> ·
+  <a href="#30-second-demo">Watch the demo</a> ·
   <a href="https://dark-pool-royale.vercel.app/duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws">Watch the verified replay</a>
 </p>
+
+## 30-second demo
+
+[![The Dark Pool Royale demo showing the 2× twist and the rival’s DOWN pick](./docs/demo/dark-pool-royale-poster.jpg)](./docs/demo/dark-pool-royale-30s.mp4?raw=true)
+
+[Watch or download the captioned demo (MP4)](./docs/demo/dark-pool-royale-30s.mp4?raw=true) · [Verify the match on Solana](#verified-match)
+
+The video opens with a live practice pick on a simulated chart, then switches to the verified devnet replay. See why the rival stayed with **DOWN** after MagicBlock doubled second-leg points, then verify the Pyth checkpoints, VRF callback, and claimed payout.
 
 ## Screenshots
 
