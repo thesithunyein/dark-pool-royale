@@ -4,7 +4,7 @@
 
 <h1 align="center">Dark Pool Royale</h1>
 
-<p align="center">A pixel-dungeon trading arcade on Solana devnet. Read the SOL/USD chart, seal your pick, and adapt when MagicBlock changes the scoring rule.</p>
+<p align="center">A one-minute trading duel in a pixel dungeon on Solana devnet. Read the SOL/USD chart, seal your pick, and adapt when MagicBlock VRF changes the scoring rule.</p>
 
 <p align="center">
   <a href="https://dark-pool-royale.vercel.app/"><strong>Enter the arena</strong></a> ·
@@ -17,9 +17,16 @@
 
 [![The Dark Pool Royale demo showing the 2× twist and the rival’s DOWN pick](./docs/demo/dark-pool-royale-poster.jpg)](./docs/demo/dark-pool-royale-30s.mp4?raw=true)
 
-[Watch or download the captioned demo (MP4)](./docs/demo/dark-pool-royale-30s.mp4?raw=true) · [Verify the match on Solana](#verified-match)
+[Watch the demo on X](https://x.com/thesithunyein/status/2134923803767754823) · [Captioned MP4](./docs/demo/dark-pool-royale-30s.mp4?raw=true) · [Verify the match on Solana](#verified-match)
 
 The video opens with a live practice pick on a simulated chart, then switches to the verified devnet replay. See why the rival stayed with **DOWN** after MagicBlock doubled second-leg points, then verify the Pyth checkpoints, VRF callback, and claimed payout.
+
+## Try it without a wallet
+
+- [Play a 20-second practice round](https://dark-pool-royale.vercel.app/practice.html) to try the controls against bots.
+- [Open the settled duel](https://dark-pool-royale.vercel.app/duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws) to see the actual picks, twist, score, and payout.
+
+Built for [Solana Blitz v11](https://luma.com/9psgd8hp). The one-minute, two-player match is the **Arcade Duels** part. Reading the chart and choosing a direction under time pressure is the **Chart Rider** part.
 
 ## Screenshots
 
@@ -48,6 +55,10 @@ Play a **60-second round** or a **20-second quick round** against three bots wit
 
 Two fresh devnet wallets completed the featured duel. The program verified all three SOL/USD checkpoints onchain. MagicBlock drew **2× Second Leg**, and the final scores were **−8 bps** for the host and **+8 bps** for the rival. The rival claimed **0.002 devnet SOL**.
 
+- **Network** · Solana devnet
+- **Program ID** · `3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8`
+- **MagicBlock integration** · Base Solana devnet VRF. The callback sets the second-leg scoring rule for this duel.
+
 | Evidence | Solana Explorer |
 | --- | --- |
 | Deployed program | [Dark Pool Royale on devnet](https://explorer.solana.com/address/3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8?cluster=devnet) |
@@ -57,6 +68,12 @@ Two fresh devnet wallets completed the featured duel. The program verified all t
 | Closing Pyth checkpoint | [$58.829326](https://explorer.solana.com/tx/2AAJGBa6tcWEc9Tdy4SMHYh7w5Sx6k4uyHoKsfqV6BugSyfMDZr6nawUqqwrDj8CnuqE1zrZtzapDcRukWW5J6W2?cluster=devnet) |
 | Final scores | [Settlement transaction](https://explorer.solana.com/tx/3fDMqg6Ww5ee2f93uvzwxbKUnZuPWW4MSdWhf1URbjiccNPbN3R7SvZH3f5LhTsANhWsUm8Wws5ai1xhc5WYfpX?cluster=devnet) |
 | Winner’s payout | [Rival claim](https://explorer.solana.com/tx/3e7Mkkd5o1iqAq7MJvkBrLwBTEg7kM7C7Hmc3NTmAC5wR33W4dfZX9CurHKYqJXZ9VUwTz9ZKi93CNXsK1utMfuL?cluster=devnet) |
+
+The [public evidence JSON](./docs/demo/devnet-proof.json) lists the program, room, checkpoints, and transaction signatures. From the repository root, run the verifier with Node.js 20 or later. It reads finalized devnet transactions and checks the Pyth checkpoint logs, MagicBlock callback, settlement, and winner's balance change.
+
+```bash
+node scripts/verify-demo.mjs
+```
 
 ## How it works
 

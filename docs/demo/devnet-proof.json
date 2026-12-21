@@ -1,0 +1,42 @@
+{
+  "project": "Dark Pool Royale",
+  "network": "devnet",
+  "program": "3waakheRRC9pm7JNugisAsKQEVWSgGXEMGEXd4z2xpo8",
+  "room": "F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws",
+  "demo": "https://x.com/thesithunyein/status/2134923803767754823",
+  "replay": "https://dark-pool-royale.vercel.app/duel.html?room=F43W4TcbF1MRP3zBTaRi9BN1X2R1uUnqdhaxE8W1giws",
+  "checkpoints": [
+    {
+      "stage": "open",
+      "priceUsdMicros": 58847977,
+      "publishTime": 1797821173,
+      "signature": "2A3UMyxtPhaf138EtxZczUJ1hMfoXdZCstTVEasrvN7JiyZLfMKuwsagZDVdJ86iyH11xBvVKQmZkk6vnq9L5qXg"
+    },
+    {
+      "stage": "midpoint",
+      "priceUsdMicros": 58862271,
+      "publishTime": 1797821220,
+      "signature": "4cpGtdpB3qwQHaiWRkzQNmirRzxMDK6LN6qGEqMj5EnbJgJn4jKeFauGWBsnz5wM8mzAFHaW9g4Gfv5Ctf7dDWvD"
+    },
+    {
+      "stage": "close",
+      "priceUsdMicros": 58829326,
+      "publishTime": 1797821268,
+      "signature": "2AAJGBa6tcWEc9Tdy4SMHYh7w5Sx6k4uyHoKsfqV6BugSyfMDZr6nawUqqwrDj8CnuqE1zrZtzapDcRukWW5J6W2"
+    }
+  ],
+  "vrf": {
+    "program": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz",
+    "twist": "2× Second Leg",
+    "signature": "4SX5r3sZztgXJ5xUYdge45BtBBqEVV5r248iagiHg3zYVtHuTnxKkXeeWSxPzZotV5bnhSSohH8JfuEGfYXsZ5J1"
+  },
+  "settlement": {
+    "signature": "3fDMqg6Ww5ee2f93uvzwxbKUnZuPWW4MSdWhf1URbjiccNPbN3R7SvZH3f5LhTsANhWsUm8Wws5ai1xhc5WYfpX",
+    "scoresBps": { "host": -8, "rival": 8 }
+  },
+  "payout": {
+    "signature": "3e7Mkkd5o1iqAq7MJvkBrLwBTEg7kM7C7Hmc3NTmAC5wR33W4dfZX9CurHKYqJXZ9VUwTz9ZKi93CNXsK1utMfuL",
+    "winner": "5qUzS91cwcZ2esuB4uDY5WCwmDrLFnraChqYwHi582Wd",
+    "lamports": 2000000
+  }
+}
