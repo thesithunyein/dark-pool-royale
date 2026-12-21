@@ -114,6 +114,7 @@
     vrfRound = liveRound?.requestTwist ? liveRound : null;
     if (!vrfRound) el("vrfPanel").hidden = true;
     phase = "live";
+    el("restartPractice").hidden = !!vrfRound;
     duration = seconds;
     timeLeft = duration;
     startPrice = 144 + Math.random() * 4;
@@ -217,6 +218,7 @@
     clearInterval(tickTimer);
     clearInterval(priceTimer);
     phase = "settled";
+    el("restartPractice").hidden = true;
     el("liveVrfBtn").disabled = false;
     setControlsDisabled(true);
 
@@ -370,6 +372,7 @@
 
   el("startBtn").addEventListener("click", () => startRound());
   el("fastDemoBtn").addEventListener("click", () => startRound(null, 20));
+  el("restartPractice").addEventListener("click", () => startRound(null, duration));
   el("openPracticeRules").addEventListener("click", () => el("practiceRules").showModal());
   el("openChainModalBtn").addEventListener("click", () => el("chainModal").showModal());
   el("btnLong").addEventListener("click", () => { if (phase !== "live") return; ensureAudio(); setDir(players[0], "Long", true); beep(580, 0.05, "triangle", 0.05); renderAll(); });

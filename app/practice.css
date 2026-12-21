@@ -50,6 +50,10 @@
   .training-chart { height: 170px; }
 }
 @media (max-width: 480px) {
+  .training-arena .arena-top { display: grid; grid-template-columns: 1fr auto; }
+  .training-arena .arena-phase { min-width: 0; }
+  .training-arena .clock { grid-area: 1 / 2; }
+  .training-twist { grid-area: 2 / 1 / auto / -1; }
   .training-launch, .training-vrf { padding: 7px 8px 10px; }
   .training-launch .actions { gap: 7px; }
   .training-launch .actions button { font-size: .78rem; padding-inline: 7px; }
