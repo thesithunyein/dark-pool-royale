@@ -20,6 +20,7 @@ const featuredMatch = {
 const names = ["Host", "Rival"];
 const moveKeys = ["F", "L", "S"];
 const emptySalt = Array(32).fill(0);
+const phaseSeconds = [300, 30, 120, 30, 120];
 let room, duel, wallet, provider, connection, client;
 let busy = false, refreshing = false, readingProofs = false, chainOffset = 0, renderedActions = "";
 let latestQuote = null;
@@ -52,6 +53,10 @@ function setRoom(next) {
   $("inviteLink").value = url.href;
   $("joinForm").hidden = true;
   $("newDuel").hidden = false;
+  if (next.toBase58() === featuredMatch.room) {
+    $("replayNav").setAttribute("aria-current", "page");
+    document.querySelector(".nav-current").removeAttribute("aria-current");
+  }
 }
 
 function walletProvider() {
@@ -191,12 +196,12 @@ function phaseText(now) {
   if (!duel) return [room ? "Loading duel" : "Open a duel", room ? "Fetching the room from Solana devnet…" : wallet ? "Create a room and share your invite with a friend." : "Connect a devnet wallet to create a room."];
   const { phase, deadline, players, revealed } = duel;
   switch (phase) {
-    case PHASE.LOBBY: return ["Duel lobby", players[1].equals(web3.PublicKey.default) ? "Waiting for the second wallet to join." : "Both stakes are locked. The host can start."];
-    case PHASE.FIRST: return now < deadline ? ["First leg", "Seal UP, WAIT, or DOWN. Only your latest confirmed move counts."] : ["Midpoint", "The host posts the midpoint price and requests the MagicBlock twist."];
-    case PHASE.VRF: return ["Waiting for MagicBlock", "The verified VRF callback starts the second leg."];
-    case PHASE.SECOND: return now < deadline ? ["Second leg", "The twist applies to scoring. Seal a fresh move for this leg."] : ["Market closed", "The host can post the closing checkpoint to unlock reveals."];
-    case PHASE.REVEAL: return ["Reveal", revealed.every(Boolean) ? "Both moves are public. Finalize the scores to unlock payment." : "Reveal your sealed moves before the deadline."];
-    case PHASE.SETTLED: return ["Duel settled", "Both legs are complete. Verify the result below."];
+    case PHASE.LOBBY: return now >= deadline ? ["Lobby expired", "Open refunds to claim back any locked stake."] : ["Waiting room", players[1].equals(web3.PublicKey.default) ? "Share the invite to fill the rival seat." : "Both stakes are locked. The host can start."];
+    case PHASE.FIRST: return now < deadline ? ["First leg", "Lock in UP, WAIT, or DOWN before time runs out."] : ["Midpoint", "The host can lock the midpoint price and draw the twist."];
+    case PHASE.VRF: return ["Drawing the twist", "The second leg starts when MagicBlock confirms the rule."];
+    case PHASE.SECOND: return now < deadline ? ["Second leg", "Read the new rule and lock in your next move."] : ["Market closed", "The host can lock the closing price to open reveals."];
+    case PHASE.REVEAL: return ["Reveal", revealed.every(Boolean) ? "Both picks are public. Finalize the result to open claims." : "Reveal from the browser you used to seal your picks."];
+    case PHASE.SETTLED: return ["Duel settled", "The final scores and payouts are recorded on Solana."];
     default: return ["Duel refunded", "The match expired. Joined wallets can claim back their stakes."];
   }
 }
@@ -214,6 +219,9 @@ function render() {
   $("clock").toggleAttribute("data-urgent", remaining !== null && remaining <= 8);
   $("clockLabel").textContent = ["Lobby", "First leg", "VRF timeout", "Second leg", "Reveal"][duel?.phase] || "Time left";
   $("timer").textContent = remaining === null ? "—" : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
+  const progress = $("clockProgress");
+  progress.max = phaseSeconds[duel?.phase] ?? 30;
+  progress.value = remaining ?? 0;
   $("wallet").disabled = busy;
 
   const stage = Math.min(duel?.phase ?? 0, 5);
@@ -242,6 +250,7 @@ function render() {
     score.hidden = !revealed;
     if (revealed) score.textContent = `${duel.scores[index] > 0 ? "+" : ""}${duel.scores[index]} bps`;
     card.toggleAttribute("data-winner", winner === index);
+    card.toggleAttribute("data-sealed", !revealed && !!duel?.hasMove[index][leg]);
   });
 
   $("twist").hidden = !duel?.twist;
@@ -281,7 +290,7 @@ function render() {
     }));
   }
 
-  $("results").hidden = !room || !duel;
+  $("results").hidden = !room || !duel || duel.phase < PHASE.SETTLED;
   if (!room || !duel) return;
   $("summary").textContent = duel?.phase === PHASE.SETTLED ? winner >= 0 ? `${names[winner]} wins ${sol(duel.payouts[winner])}${duel.claimed[winner] ? " · Payment claimed" : ""}.` : "Split result · Both wallets can claim their stakes." :
     duel?.phase === PHASE.REFUNDED ? "Refunds opened on devnet." : "The callback and settlement links appear as the duel progresses.";
@@ -362,6 +371,15 @@ function draw() {
     $("feed").textContent = "Recorded checkpoints";
     $("feed").classList.remove("live");
   }
+  const mark = replay ? sample[2] : sample.at(-1);
+  const opening = duel?.prices[0];
+  const delta = $("priceDelta");
+  delta.hidden = !mark || !opening;
+  if (!delta.hidden) {
+    const change = (mark / opening - 1) * 100;
+    delta.dataset.direction = change >= 0 ? "up" : "down";
+    delta.textContent = `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(2)}% since open`;
+  }
   const left = 14, right = width - 61, top = 14, bottom = height - 12;
   const min = sample.length ? Math.min(...sample) - .012 : 0;
   const max = sample.length ? Math.max(...sample) + .012 : 1;
@@ -429,6 +447,13 @@ async function syncClock() {
   } catch { /* Keep the last known chain offset. */ }
 }
 
+$("openRules").onclick = () => $("rulesDialog").showModal();
+$("joinForm").onclick = () => $("inviteDialog").showModal();
+$("roomEntry").oninput = () => {
+  $("inviteError").hidden = true;
+  $("roomEntry").removeAttribute("aria-invalid");
+};
+
 if (web3) {
   connection = new web3.Connection(DEVNET_RPC, "confirmed");
   client = createDuelClient(web3, connection);
@@ -443,8 +468,14 @@ if (web3) {
       const next = new web3.PublicKey(address);
       const url = new URL(location.href);
       url.searchParams.set("room", next.toBase58());
+      $("enterRoom").disabled = true;
       location.assign(url);
-    } catch { say("Paste a valid duel invite link or Solana room address.", "error"); }
+    } catch {
+      $("inviteError").hidden = false;
+      $("inviteError").textContent = "Enter a valid invite link or Solana room address.";
+      $("roomEntry").setAttribute("aria-invalid", "true");
+      $("roomEntry").focus();
+    }
   };
   const invite = new URLSearchParams(location.search).get("room");
   if (invite) {
@@ -460,7 +491,7 @@ if (web3) {
   setInterval(render, 1000);
   window.addEventListener("resize", draw);
   window.addEventListener("keydown", (event) => {
-    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest?.("input, textarea, [contenteditable]")) return;
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, [contenteditable]")) return;
     const move = moveKeys.indexOf(event.key.toUpperCase());
     if (move < 0) return;
     const button = $("actions").querySelector(`[data-move="${move}"]`);
@@ -473,5 +504,6 @@ if (web3) {
 } else {
   $("actions").replaceChildren();
   $("wallet").disabled = true;
+  $("joinForm").disabled = true;
   say("The Solana client could not load. Refresh to try again.", "error");
 }
